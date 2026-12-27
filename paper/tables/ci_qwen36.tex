@@ -1,0 +1,61 @@
+\begin{tabular}{llccc}
+\toprule
+Dataset & Method & Macro AUC [95\% CI] & Micro-F1 & $|\hat{Y}|$ / $|Y|$ \\
+\midrule
+SemEval E-c & B-no (ours), 1 pass & 0.849\,{\scriptsize[0.82,0.88]} & 0.606 & 1.6 / 2.4 \\
+SemEval E-c & Placeholder `unknown', 1 & 0.796\,{\scriptsize[0.76,0.83]} & 0.517 & 4.0 / 2.4 \\
+SemEval E-c & Jacobi = greedy & 0.851\,{\scriptsize[0.81,0.88]} & 0.611 & 1.6 / 2.4 \\
+SemEval E-c & Isolated lines, $K$ & 0.830\,{\scriptsize[0.80,0.87]} & 0.599 & 2.3 / 2.4 \\
+SemEval E-c & Per-label prompts, $K$ & 0.844\,{\scriptsize[0.82,0.87]} & 0.514 & 1.0 / 2.4 \\
+SemEval E-c & Zero-shot NLI, $K$ & 0.840\,{\scriptsize[0.80,0.87]} & 0.616 & 3.4 / 2.4 \\
+SemEval E-c & Embedding sim., 1 & 0.712\,{\scriptsize[0.67,0.75]} & -- & -- \\
+\midrule
+GoEmotions & B-no (ours), 1 pass & 0.854\,{\scriptsize[0.83,0.88]} & 0.404 & 1.8 / 1.1 \\
+GoEmotions & Placeholder `unknown', 1 & 0.805\,{\scriptsize[0.77,0.84]} & 0.165 & 7.3 / 1.1 \\
+GoEmotions & Jacobi = greedy & 0.841\,{\scriptsize[0.82,0.87]} & 0.358 & 1.6 / 1.1 \\
+GoEmotions & Isolated lines, $K$ & 0.851\,{\scriptsize[0.82,0.88]} & 0.217 & 4.4 / 1.1 \\
+GoEmotions & Per-label prompts, $K$ & 0.840\,{\scriptsize[0.81,0.86]} & 0.262 & 1.8 / 1.1 \\
+GoEmotions & Zero-shot NLI, $K$ & 0.860\,{\scriptsize[0.82,0.88]} & 0.128 & 9.4 / 1.1 \\
+GoEmotions & Embedding sim., 1 & 0.742\,{\scriptsize[0.69,0.77]} & -- & -- \\
+\midrule
+Reuters & B-no (ours), 1 pass & 0.994\,{\scriptsize[0.99,1.00]} & 0.695 & 1.8 / 1.4 \\
+Reuters & Placeholder `unknown', 1 & 0.936\,{\scriptsize[0.91,0.99]} & 0.093 & 26.4 / 1.4 \\
+Reuters & Jacobi = greedy & 0.994\,{\scriptsize[0.99,1.00]} & 0.681 & 2.3 / 1.4 \\
+Reuters & Isolated lines, $K$ & 0.995\,{\scriptsize[0.99,1.00]} & 0.557 & 3.1 / 1.4 \\
+Reuters & Per-label prompts, $K$ & 0.981\,{\scriptsize[0.96,0.99]} & 0.410 & 0.7 / 1.4 \\
+Reuters & Zero-shot NLI, $K$ & 0.931\,{\scriptsize[0.90,0.95]} & 0.333 & 3.7 / 1.4 \\
+Reuters & Embedding sim., 1 & 0.896\,{\scriptsize[0.86,0.92]} & -- & -- \\
+\midrule
+EUR-LEX & B-no (ours), 1 pass & 0.902\,{\scriptsize[0.88,0.92]} & 0.302 & 3.1 / 5.2 \\
+EUR-LEX & Placeholder `unknown', 1 & 0.852\,{\scriptsize[0.83,0.88]} & 0.216 & 33.0 / 5.2 \\
+EUR-LEX & Jacobi = greedy & 0.900\,{\scriptsize[0.88,0.92]} & 0.383 & 5.5 / 5.2 \\
+EUR-LEX & Isolated lines, $K$ & 0.896\,{\scriptsize[0.87,0.91]} & 0.337 & 12.7 / 5.2 \\
+EUR-LEX & Per-label prompts, $K$ & 0.862\,{\scriptsize[0.83,0.88]} & 0.140 & 0.8 / 5.2 \\
+EUR-LEX & Zero-shot NLI, $K$ & 0.794\,{\scriptsize[0.76,0.82]} & 0.259 & 20.4 / 5.2 \\
+EUR-LEX & Embedding sim., 1 & 0.794\,{\scriptsize[0.76,0.81]} & -- & -- \\
+\midrule
+MultiEURLEX L1 & B-no (ours), 1 pass & 0.841\,{\scriptsize[0.81,0.88]} & 0.526 & 3.4 / 3.6 \\
+MultiEURLEX L1 & Placeholder `unknown', 1 & 0.800\,{\scriptsize[0.76,0.85]} & 0.463 & 8.3 / 3.6 \\
+MultiEURLEX L1 & Jacobi = greedy & 0.847\,{\scriptsize[0.82,0.89]} & 0.530 & 4.7 / 3.6 \\
+MultiEURLEX L1 & Isolated lines, $K$ & 0.842\,{\scriptsize[0.81,0.88]} & 0.508 & 6.1 / 3.6 \\
+MultiEURLEX L1 & Per-label prompts, $K$ & 0.819\,{\scriptsize[0.78,0.86]} & 0.301 & 1.0 / 3.6 \\
+MultiEURLEX L1 & Zero-shot NLI, $K$ & 0.735\,{\scriptsize[0.70,0.78]} & 0.411 & 7.6 / 3.6 \\
+MultiEURLEX L1 & Embedding sim., 1 & 0.790\,{\scriptsize[0.75,0.82]} & -- & -- \\
+\midrule
+MultiEURLEX L2 & B-no (ours), 1 pass & 0.888\,{\scriptsize[0.87,0.91]} & 0.392 & 3.3 / 5.1 \\
+MultiEURLEX L2 & Placeholder `unknown', 1 & 0.818\,{\scriptsize[0.80,0.84]} & 0.165 & 46.3 / 5.1 \\
+MultiEURLEX L2 & Jacobi = greedy & 0.872\,{\scriptsize[0.85,0.90]} & 0.419 & 5.8 / 5.1 \\
+MultiEURLEX L2 & Isolated lines, $K$ & 0.884\,{\scriptsize[0.87,0.90]} & 0.381 & 9.6 / 5.1 \\
+MultiEURLEX L2 & Per-label prompts, $K$ & 0.863\,{\scriptsize[0.84,0.88]} & 0.172 & 1.1 / 5.1 \\
+MultiEURLEX L2 & Zero-shot NLI, $K$ & 0.792\,{\scriptsize[0.76,0.82]} & 0.233 & 24.1 / 5.1 \\
+MultiEURLEX L2 & Embedding sim., 1 & 0.837\,{\scriptsize[0.80,0.85]} & -- & -- \\
+\midrule
+MultiEURLEX L3 & B-no (ours), 1 pass & 0.900\,{\scriptsize[0.88,0.92]} & 0.144 & 1.9 / 6.5 \\
+MultiEURLEX L3 & Placeholder `unknown', 1 & 0.807\,{\scriptsize[0.78,0.82]} & 0.047 & 227.2 / 6.5 \\
+MultiEURLEX L3 & Jacobi = greedy & 0.912\,{\scriptsize[0.89,0.92]} & 0.241 & 7.7 / 6.5 \\
+MultiEURLEX L3 & Isolated lines, $K$ & 0.902\,{\scriptsize[0.88,0.91]} & 0.191 & 30.4 / 6.5 \\
+MultiEURLEX L3 & Per-label prompts, $K$ & 0.868\,{\scriptsize[0.85,0.89]} & 0.088 & 1.5 / 6.5 \\
+MultiEURLEX L3 & Zero-shot NLI, $K$ & 0.831\,{\scriptsize[0.81,0.85]} & 0.096 & 89.5 / 6.5 \\
+MultiEURLEX L3 & Embedding sim., 1 & 0.844\,{\scriptsize[0.81,0.85]} & -- & -- \\
+\bottomrule
+\end{tabular}

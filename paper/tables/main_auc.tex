@@ -1,0 +1,15 @@
+\begin{tabular}{llcccccccc}
+\toprule
+\multicolumn{2}{l}{Method} & Passes & SemEval E-c & GoEmotions & Reuters & EUR-LEX & MultiEURLEX L1 & MultiEURLEX L2 & MultiEURLEX L3 \\
+ & & & $K$=11 & $K$=28 & $K$=90 & $K$=100 & $K$=21 & $K$=127 & $K$=567 \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{\textit{Answer sheet}\\\textit{(ours)}}} & \bno{} (pre-filled `no') & 1 & 0.849 & 0.854 & 0.994 & \textbf{0.902} & 0.841 & \textbf{0.888} & 0.900 \\
+ & Pre-filled `unknown' & 1 & 0.796 & 0.805 & 0.936 & 0.852 & 0.800 & 0.818 & 0.807 \\
+ & Own answers (Jacobi = greedy) & 2.2--4.7 & \textbf{0.851} & 0.841 & 0.994 & 0.900 & \textbf{0.847} & 0.872 & \textbf{0.912} \\
+ & Isolated lines & $K$ & 0.830 & 0.851 & \textbf{0.995} & 0.896 & 0.842 & 0.884 & 0.902 \\
+\midrule
+\multirow{3}{*}{\textit{Baselines}} & Per-label prompts & $K$ & 0.844 & 0.840 & 0.981 & 0.862 & 0.819 & 0.863 & 0.868 \\
+ & Zero-shot NLI & $K$ & 0.840 & \textbf{0.860} & 0.931 & 0.794 & 0.735 & 0.792 & 0.831 \\
+ & Embedding similarity & 1 & 0.712 & 0.742 & 0.896 & 0.794 & 0.790 & 0.837 & 0.844 \\
+\bottomrule
+\end{tabular}

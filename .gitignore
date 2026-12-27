@@ -1,0 +1,19 @@
+.venv/
+data/
+.ipynb_checkpoints/
+__pycache__/
+.DS_Store
+
+# outputs: only the runs used by the paper are published
+runs/*
+!runs/set_bench_full/
+!runs/set_bench_nosys_full/
+
+# LaTeX build files and old drafts
+paper/*.log
+paper/*.blg
+paper/*.aux
+paper/main_*.tex
+paper/fig1_options/
+paper/tables_rounded/
+paper/*_rounded.json

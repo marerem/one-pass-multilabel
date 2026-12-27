@@ -1,0 +1,304 @@
+
+======================================================================================================================
+semeval  K=11 labels
+
+  Llama-3.2-3B-Instruct   B-no on 500 docs, ablations on 200, gen on 100
+  method        docs  micro-F1  macro-F1  macroAUC  #lab    set  gold |  ≠Jacobi  passes   tokens   s/doc
+  bno (all)      500     0.543     0.427     0.819    11   1.43  2.51 |             1.00      223    0.31
+  bno            200     0.549     0.424     0.829    11   1.45  2.44 |    0.020    1.00      224    0.31
+  jacobi         200     0.561     0.436     0.825    11   1.54  2.44 |    0.000    2.16      483    0.66
+  ph_unknown     200     0.562     0.449     0.813    11   1.70  2.44 |    0.033    1.00      224    0.30
+  ph_q           200     0.570     0.466     0.809    11   2.13  2.44 |    0.062    1.00      224    0.30
+  ph_yes         200     0.409     0.412     0.753    11   6.53  2.44 |    0.454    1.00      224    0.30
+  blank          200     0.555     0.439     0.801    11   1.59  2.44 |    0.034    1.00      213    0.30
+  order          200     0.575     0.470     0.832    11   1.68  2.44 |    0.061    1.00      224    0.30
+  iso            200     0.582     0.485     0.852    11   2.08  2.44 |    0.075   11.00      203    0.35
+  perlabel       200     0.404     0.397     0.713    11   8.94  2.44 |    0.681   11.00      320    0.53
+  gen            100     0.553     0.405     0.646    11   1.55  2.43 |    0.005    1.00      224    1.69
+  gen: all 11 lines parsed in 99% of docs, mean lines parsed 10.9, new tokens 53
+  gen ≠ Jacobi on fully parsed docs (99): 0.004 of decisions; gen set size 1.57 vs Jacobi 1.61  (gen scores are 0/1: its AUC is not a ranking)
+  B-no = Jacobi: 98.0% of decisions, whole set identical in 81% of docs; Jacobi passes mean 2.16, max 4
+  position (labels shuffled): yes-rate slot 1 0.145, slots 2..K 0.153, last 10% 0.140
+
+  Qwen3-4B-Instruct-2507   B-no on 500 docs, ablations on 200, gen on 100
+  method        docs  micro-F1  macro-F1  macroAUC  #lab    set  gold |  ≠Jacobi  passes   tokens   s/doc
+  bno (all)      500     0.602     0.531     0.847    11   2.32  2.51 |             1.00      201    0.39
+  bno            200     0.605     0.527     0.841    11   2.31  2.44 |    0.040    1.00      202    0.40
+  jacobi         200     0.599     0.519     0.845    11   2.36  2.44 |    0.000    2.40      484    0.95
+  ph_unknown     200     0.581     0.508     0.832    11   2.05  2.44 |    0.055    1.00      202    0.40
+  ph_q           200     0.484     0.509     0.816    11   4.60  2.44 |    0.215    1.00      202    0.40
+  ph_yes         200     0.434     0.428     0.775    11   6.13  2.44 |    0.358    1.00      202    0.40
+  blank          200     0.551     0.526     0.826    11   3.51  2.44 |    0.124    1.00      191    0.37
+  order          200     0.628     0.547     0.843    11   2.69  2.44 |    0.076    1.00      202    0.40
+  iso            200     0.596     0.538     0.843    11   3.73  2.44 |    0.135   11.00      181    0.47
+  perlabel       200     0.486     0.476     0.785    11   5.08  2.44 |    0.289   11.00      298    0.71
+  gen            100     0.620     0.514     0.714    11   2.47  2.43 |    0.028    1.00      195    2.00
+  gen: all 11 lines parsed in 72% of docs, mean lines parsed 9.4, new tokens 45
+  gen ≠ Jacobi on fully parsed docs (72): 0.021 of decisions; gen set size 2.26 vs Jacobi 2.19  (gen scores are 0/1: its AUC is not a ranking)
+  B-no = Jacobi: 96.0% of decisions, whole set identical in 64% of docs; Jacobi passes mean 2.40, max 4
+  position (labels shuffled): yes-rate slot 1 0.245, slots 2..K 0.245, last 10% 0.230
+
+  Qwen3.6-35B-A3B-UD-IQ3_S   B-no on 500 docs, ablations on 200, gen on 100
+  method        docs  micro-F1  macro-F1  macroAUC  #lab    set  gold |  ≠Jacobi  passes   tokens   s/doc
+  bno (all)      500     0.594     0.498     0.848    11   1.60  2.51 |             1.00      208    0.42
+  bno            200     0.606     0.502     0.849    11   1.60  2.44 |    0.021    1.00      209    0.42
+  jacobi         200     0.611     0.517     0.851    11   1.60  2.44 |    0.000    2.18      456    0.90
+  ph_unknown     200     0.517     0.503     0.796    11   4.00  2.44 |    0.225    1.00      209    0.41
+  iso            200     0.599     0.512     0.830    11   2.28  2.44 |    0.076   11.00      188    0.74
+  perlabel       200     0.514     0.396     0.844    11   1.01  2.44 |    0.078   11.00      343    1.47
+  gen            100     0.641     0.509     0.697    11   1.66  2.43 |    0.002    1.00      209    1.27
+  gen: all 11 lines parsed in 99% of docs, mean lines parsed 11.0, new tokens 52
+  gen ≠ Jacobi on fully parsed docs (99): 0.002 of decisions; gen set size 1.64 vs Jacobi 1.66  (gen scores are 0/1: its AUC is not a ranking)
+  B-no = Jacobi: 97.9% of decisions, whole set identical in 80% of docs; Jacobi passes mean 2.18, max 4
+
+  gemma-3-4b-it   B-no on 500 docs, ablations on 200, gen on 100
+  method        docs  micro-F1  macro-F1  macroAUC  #lab    set  gold |  ≠Jacobi  passes   tokens   s/doc
+  bno (all)      500     0.632     0.558     0.834    11   2.75  2.51 |             1.00      197    0.35
+  bno            200     0.632     0.552     0.830    11   2.82  2.44 |    0.040    1.00      198    0.36
+  jacobi         200     0.657     0.561     0.838    11   2.71  2.44 |    0.000    2.41      478    0.85
+  ph_unknown     200     0.643     0.550     0.791    11   2.56  2.44 |    0.040    1.00      198    0.35
+  ph_q           200     0.567     0.544     0.778    11   3.66  2.44 |    0.123    1.00      198    0.35
+  ph_yes         200     0.483     0.490     0.797    11   6.28  2.44 |    0.325    1.00      198    0.35
+  blank          200     0.557     0.513     0.774    11   4.04  2.44 |    0.153    1.00      187    0.33
+  order          200     0.625     0.526     0.798    11   2.65  2.44 |    0.082    1.00      198    0.35
+  iso            200     0.584     0.544     0.845    11   4.54  2.44 |    0.168   11.00      177    0.47
+  perlabel       200     0.584     0.525     0.835    11   3.57  2.44 |    0.153   11.00      293    0.69
+  gen            100     0.608     0.496     0.695    11   2.08  2.43 |    0.069    1.00      172    1.15
+  gen: all 11 lines parsed in 37% of docs, mean lines parsed 5.3, new tokens 25
+  gen ≠ Jacobi on fully parsed docs (37): 0.000 of decisions; gen set size 2.65 vs Jacobi 2.65  (gen scores are 0/1: its AUC is not a ranking)
+  B-no = Jacobi: 96.0% of decisions, whole set identical in 63% of docs; Jacobi passes mean 2.41, max 5
+  position (labels shuffled): yes-rate slot 1 0.165, slots 2..K 0.248, last 10% 0.235
+
+======================================================================================================================
+goemotions  K=28 labels
+
+  Llama-3.2-3B-Instruct   B-no on 500 docs, ablations on 200, gen on 100
+  method        docs  micro-F1  macro-F1  macroAUC  #lab    set  gold |  ≠Jacobi  passes   tokens   s/doc
+  bno (all)      500     0.302     0.237     0.833    28   2.79  1.18 |             1.00      353    0.44
+  bno            200     0.258     0.211     0.811    26   2.96  1.15 |    0.046    1.00      352    0.45
+  jacobi         200     0.213     0.193     0.788    26   2.65  1.15 |    0.000    2.92     1030    1.29
+  ph_unknown     200     0.206     0.192     0.793    26   6.76  1.15 |    0.152    1.00      352    0.44
+  ph_q           200     0.192     0.189     0.797    26   7.76  1.15 |    0.184    1.00      352    0.44
+  ph_yes         200     0.061     0.086     0.741    26  23.63  1.15 |    0.756    1.00      352    0.44
+  blank          200     0.188     0.200     0.790    26   2.95  1.15 |    0.050    1.00      324    0.41
+  order          200     0.231     0.222     0.767    26   2.53  1.15 |    0.069    1.00      352    0.44
+  iso            200     0.189     0.196     0.795    26   3.23  1.15 |    0.064   28.00      297    0.65
+  perlabel       200     0.085     0.087     0.642    26  21.87  1.15 |    0.696   28.00      651    1.11
+  gen            100     0.217     0.218     0.681    23   2.42  1.17 |    0.009    1.00      353    4.24
+  gen: all 28 lines parsed in 99% of docs, mean lines parsed 28.0, new tokens 141
+  gen ≠ Jacobi on fully parsed docs (99): 0.009 of decisions; gen set size 2.42 vs Jacobi 2.67  (gen scores are 0/1: its AUC is not a ranking)
+  B-no = Jacobi: 95.4% of decisions, whole set identical in 26% of docs; Jacobi passes mean 2.92, max 6
+  position (labels shuffled): yes-rate slot 1 0.100, slots 2..K 0.090, last 10% 0.048
+
+  Qwen3-4B-Instruct-2507   B-no on 500 docs, ablations on 200, gen on 100
+  method        docs  micro-F1  macro-F1  macroAUC  #lab    set  gold |  ≠Jacobi  passes   tokens   s/doc
+  bno (all)      500     0.324     0.270     0.858    28   3.68  1.18 |             1.00      331    0.58
+  bno            200     0.319     0.267     0.857    26   3.68  1.15 |    0.053    1.00      330    0.59
+  jacobi         200     0.239     0.253     0.818    26   3.40  1.15 |    0.000    3.02      996    1.81
+  ph_unknown     200     0.265     0.232     0.773    26   4.76  1.15 |    0.083    1.00      330    0.60
+  ph_q           200     0.103     0.125     0.766    26  18.16  1.15 |    0.531    1.00      330    0.60
+  ph_yes         200     0.062     0.096     0.553    26  22.95  1.15 |    0.712    1.00      330    0.60
+  blank          200     0.194     0.198     0.784    26   7.71  1.15 |    0.165    1.00      302    0.53
+  order          200     0.288     0.244     0.813    26   3.60  1.15 |    0.080    1.00      330    0.60
+  iso            200     0.209     0.208     0.820    26   7.49  1.15 |    0.149   28.00      275    0.84
+  perlabel       200     0.145     0.149     0.804    26   6.76  1.15 |    0.179   28.00      629    1.47
+  gen            100     0.272     0.287     0.718    23   3.32  1.17 |    0.011    1.00      327    5.34
+  gen: all 28 lines parsed in 91% of docs, mean lines parsed 27.1, new tokens 137
+  gen ≠ Jacobi on fully parsed docs (91): 0.010 of decisions; gen set size 3.45 vs Jacobi 3.42  (gen scores are 0/1: its AUC is not a ranking)
+  B-no = Jacobi: 94.7% of decisions, whole set identical in 17% of docs; Jacobi passes mean 3.02, max 6
+  position (labels shuffled): yes-rate slot 1 0.205, slots 2..K 0.126, last 10% 0.100
+
+  Qwen3.6-35B-A3B-UD-IQ3_S   B-no on 500 docs, ablations on 200, gen on 100
+  method        docs  micro-F1  macro-F1  macroAUC  #lab    set  gold |  ≠Jacobi  passes   tokens   s/doc
+  bno (all)      500     0.412     0.364     0.866    28   1.71  1.18 |             1.00      338    0.59
+  bno            200     0.404     0.320     0.854    26   1.77  1.15 |    0.021    1.00      337    0.59
+  jacobi         200     0.358     0.319     0.841    26   1.61  1.15 |    0.000    2.47      833    1.45
+  ph_unknown     200     0.165     0.188     0.805    26   7.28  1.15 |    0.206    1.00      337    0.58
+  iso            200     0.217     0.230     0.851    26   4.38  1.15 |    0.108   28.00      282    1.44
+  perlabel       200     0.262     0.282     0.840    26   1.75  1.15 |    0.049   28.00      742    3.38
+  gen            100     0.349     0.351     0.671    23   1.41  1.17 |    0.001    1.00      337    2.90
+  gen: all 28 lines parsed in 100% of docs, mean lines parsed 28.0, new tokens 139
+  gen ≠ Jacobi on fully parsed docs (100): 0.001 of decisions; gen set size 1.41 vs Jacobi 1.43  (gen scores are 0/1: its AUC is not a ranking)
+  B-no = Jacobi: 97.9% of decisions, whole set identical in 52% of docs; Jacobi passes mean 2.47, max 5
+
+  gemma-3-4b-it   B-no on 500 docs, ablations on 200, gen on 100
+  method        docs  micro-F1  macro-F1  macroAUC  #lab    set  gold |  ≠Jacobi  passes   tokens   s/doc
+  bno (all)      500     0.290     0.267     0.805    28   3.85  1.18 |             1.00      324    0.66
+  bno            200     0.266     0.222     0.774    26   3.78  1.15 |    0.046    1.00      323    0.62
+  jacobi         200     0.220     0.212     0.788    26   2.89  1.15 |    0.000    2.88      933    1.78
+  ph_unknown     200     0.283     0.228     0.690    26   3.54  1.15 |    0.047    1.00      323    0.61
+  ph_q           200     0.190     0.193     0.699    26   7.71  1.15 |    0.181    1.00      323    0.61
+  ph_yes         200     0.083     0.097     0.761    26  24.45  1.15 |    0.771    1.00      323    0.62
+  blank          200     0.134     0.153     0.674    26   6.19  1.15 |    0.172    1.00      295    0.56
+  order          200     0.273     0.224     0.770    26   3.83  1.15 |    0.096    1.00      323    0.62
+  iso            200     0.148     0.150     0.794    26  12.04  1.15 |    0.327   28.00      268    0.91
+  perlabel       200     0.097     0.117     0.751    26  11.37  1.15 |    0.328   28.00      622    1.68
+  gen            100     0.248     0.214     0.623    23   1.65  1.17 |    0.051    1.00      228    1.72
+  gen: all 28 lines parsed in 1% of docs, mean lines parsed 8.0, new tokens 39
+  gen ≠ Jacobi on fully parsed docs (1): 0.000 of decisions; gen set size 6.00 vs Jacobi 6.00  (gen scores are 0/1: its AUC is not a ranking)
+  B-no = Jacobi: 95.4% of decisions, whole set identical in 24% of docs; Jacobi passes mean 2.88, max 5
+  position (labels shuffled): yes-rate slot 1 0.165, slots 2..K 0.136, last 10% 0.070
+
+======================================================================================================================
+reuters  K=90 labels
+
+  Llama-3.2-3B-Instruct   B-no on 500 docs, ablations on 100, gen on 0
+  method        docs  micro-F1  macro-F1  macroAUC  #lab    set  gold |  ≠Jacobi  passes   tokens   s/doc
+  bno (all)      500     0.395     0.494     0.959    63   4.25  1.25 |             1.00     1079    1.26
+  bno            100     0.419     0.614     0.960    37   4.42  1.36 |    0.118    1.00     1086    1.27
+  jacobi         100     0.162     0.355     0.927    37  13.57  1.36 |    0.000    6.32     6872    8.00
+  ph_unknown     100     0.063     0.264     0.938    37  38.57  1.36 |    0.329    1.00     1086    1.26
+  ph_q           100     0.046     0.182     0.935    37  53.31  1.36 |    0.467    1.00     1086    1.26
+  ph_yes         100     0.030     0.105     0.597    37  85.14  1.36 |    0.795    1.00     1086    1.26
+  blank          100     0.068     0.245     0.935    37  35.08  1.36 |    0.325    1.00      996    1.17
+  order          100     0.331     0.502     0.922    37   5.28  1.36 |    0.136    1.00     1086    1.27
+  iso            100     0.353     0.582     0.930    37   5.32  1.36 |    0.133   90.00      907    2.14
+  perlabel       100     0.035     0.077     0.818    37  75.58  1.36 |    0.718   90.00     2060    3.45
+  B-no = Jacobi: 88.2% of decisions, whole set identical in 7% of docs; Jacobi passes mean 6.32, max 12
+  position (labels shuffled): yes-rate slot 1 0.030, slots 2..K 0.059, last 10% 0.034
+
+  Qwen3-4B-Instruct-2507   B-no on 500 docs, ablations on 100, gen on 20
+  method        docs  micro-F1  macro-F1  macroAUC  #lab    set  gold |  ≠Jacobi  passes   tokens   s/doc
+  bno (all)      500     0.666     0.612     0.955    63   1.91  1.25 |             1.00     1071    1.70
+  bno            100     0.663     0.722     0.963    37   2.05  1.36 |    0.005    1.00     1081    1.70
+  jacobi         100     0.615     0.691     0.977    37   2.48  1.36 |    0.000    2.32     2557    4.02
+  ph_unknown     100     0.133     0.475     0.934    37  16.79  1.36 |    0.160    1.00     1081    1.70
+  ph_q           100     0.035     0.209     0.931    37  71.17  1.36 |    0.763    1.00     1081    1.70
+  ph_yes         100     0.030     0.122     0.399    37  86.92  1.36 |    0.938    1.00     1081    1.70
+  blank          100     0.051     0.236     0.943    37  48.55  1.36 |    0.514    1.00      991    1.56
+  order          100     0.608     0.696     0.932    37   2.06  1.36 |    0.015    1.00     1081    1.70
+  iso            100     0.356     0.587     0.967    37   5.71  1.36 |    0.038   90.00      902    2.87
+  perlabel       100     0.310     0.624     0.944    37   5.99  1.36 |    0.053   90.00     2055    4.58
+  gen             20     0.568     0.756     0.925    14   3.25  1.50 |    0.003    1.00      952   13.24
+  gen: all 90 lines parsed in 60% of docs, mean lines parsed 61.9, new tokens 324
+  gen ≠ Jacobi on fully parsed docs (12): 0.001 of decisions; gen set size 4.00 vs Jacobi 3.92  (gen scores are 0/1: its AUC is not a ranking)
+  B-no = Jacobi: 99.5% of decisions, whole set identical in 77% of docs; Jacobi passes mean 2.32, max 6
+  position (labels shuffled): yes-rate slot 1 0.020, slots 2..K 0.023, last 10% 0.020
+
+  Qwen3.6-35B-A3B-UD-IQ3_S   B-no on 500 docs, ablations on 100, gen on 0
+  method        docs  micro-F1  macro-F1  macroAUC  #lab    set  gold |  ≠Jacobi  passes   tokens   s/doc
+  bno (all)      500     0.687     0.607     0.992    63   1.72  1.25 |             1.00     1073    1.59
+  bno            100     0.695     0.639     0.994    37   1.75  1.36 |    0.006    1.00     1082    1.60
+  jacobi         100     0.681     0.803     0.994    37   2.28  1.36 |    0.000    2.39     2616    3.86
+  ph_unknown     100     0.093     0.285     0.936    37  26.38  1.36 |    0.268    1.00     1082    1.57
+  iso            100     0.557     0.703     0.995    37   3.06  1.36 |    0.014   90.00      903    4.51
+  perlabel       100     0.410     0.332     0.981    37   0.74  1.36 |    0.021   90.00     2410   10.73
+  B-no = Jacobi: 99.4% of decisions, whole set identical in 70% of docs; Jacobi passes mean 2.39, max 7
+
+  gemma-3-4b-it   B-no on 500 docs, ablations on 100, gen on 20
+  method        docs  micro-F1  macro-F1  macroAUC  #lab    set  gold |  ≠Jacobi  passes   tokens   s/doc
+  bno (all)      500     0.514     0.440     0.958    63   2.38  1.25 |             1.00     1028    1.56
+  bno            100     0.492     0.455     0.976    37   2.50  1.36 |    0.147    1.00     1038    1.90
+  jacobi         100     0.140     0.450     0.956    37  15.76  1.36 |    0.000    6.64     6886   12.50
+  ph_unknown     100     0.283     0.525     0.946    37   6.70  1.36 |    0.124    1.00     1038    1.92
+  ph_q           100     0.066     0.313     0.894    37  35.95  1.36 |    0.293    1.00     1038    1.90
+  ph_yes         100     0.030     0.111     0.621    37  87.39  1.36 |    0.796    1.00     1038    1.88
+  blank          100     0.068     0.266     0.730    37  17.24  1.36 |    0.229    1.00      948    1.71
+  order          100     0.398     0.512     0.951    37   2.31  1.36 |    0.159    1.00     1038    1.89
+  iso            100     0.081     0.282     0.983    37  31.80  1.36 |    0.239   90.00      859    3.14
+  perlabel       100     0.169     0.423     0.954    37  14.29  1.36 |    0.248   90.00     2019    5.22
+  gen             20     0.378     0.561     0.764    14   2.20  1.50 |    0.152    1.00      641    2.00
+  gen: all 90 lines parsed in 5% of docs, mean lines parsed 6.0, new tokens 28
+  gen ≠ Jacobi on fully parsed docs (1): 0.000 of decisions; gen set size 14.00 vs Jacobi 14.00  (gen scores are 0/1: its AUC is not a ranking)
+  B-no = Jacobi: 85.3% of decisions, whole set identical in 6% of docs; Jacobi passes mean 6.64, max 10
+  position (labels shuffled): yes-rate slot 1 0.070, slots 2..K 0.025, last 10% 0.012
+
+======================================================================================================================
+eurlex  K=100 labels
+
+  Llama-3.2-3B-Instruct   B-no on 500 docs, ablations on 100, gen on 0
+  method        docs  micro-F1  macro-F1  macroAUC  #lab    set  gold |  ≠Jacobi  passes   tokens   s/doc
+  bno (all)      500     0.279     0.269     0.860   100   9.52  5.05 |             1.00     1607    1.87
+  bno            100     0.293     0.273     0.866    87   9.45  5.16 |    0.557    1.00     1606    1.86
+  jacobi         100     0.117     0.139     0.739    87  64.88  5.16 |    0.000   12.25    19679   22.85
+  ph_unknown     100     0.117     0.149     0.833    87  71.65  5.16 |    0.203    1.00     1606    1.86
+  ph_q           100     0.120     0.143     0.810    87  70.08  5.16 |    0.286    1.00     1606    1.87
+  ph_yes         100     0.101     0.117     0.692    87  94.40  5.16 |    0.295    1.00     1606    1.87
+  blank          100     0.173     0.119     0.765    87  14.14  5.16 |    0.563    1.00     1506    1.76
+  order          100     0.284     0.259     0.788    87  10.55  5.16 |    0.560    1.00     1606    1.86
+  iso            100     0.205     0.244     0.870    87  30.01  5.16 |    0.406  100.00     1407    3.32
+  perlabel       100     0.115     0.121     0.812    87  82.58  5.16 |    0.378  100.00     2604    4.57
+  B-no = Jacobi: 44.3% of decisions, whole set identical in 0% of docs; Jacobi passes mean 12.25, max 21
+  position (labels shuffled): yes-rate slot 1 0.110, slots 2..K 0.105, last 10% 0.050
+
+  Qwen3-4B-Instruct-2507   B-no on 500 docs, ablations on 100, gen on 0
+  method        docs  micro-F1  macro-F1  macroAUC  #lab    set  gold |  ≠Jacobi  passes   tokens   s/doc
+  bno (all)      500     0.328     0.325     0.874   100   8.11  5.05 |             1.00     1626    2.57
+  bno            100     0.331     0.326     0.883    87   8.07  5.16 |    0.059    1.00     1623    2.55
+  jacobi         100     0.340     0.400     0.884    87  13.64  5.16 |    0.000    4.12     6694   10.56
+  ph_unknown     100     0.285     0.376     0.846    87  16.94  5.16 |    0.066    1.00     1623    2.57
+  ph_q           100     0.117     0.157     0.856    87  76.11  5.16 |    0.626    1.00     1623    2.56
+  ph_yes         100     0.103     0.117     0.754    87  93.31  5.16 |    0.797    1.00     1623    2.56
+  blank          100     0.121     0.158     0.768    87  68.25  5.16 |    0.566    1.00     1523    2.41
+  order          100     0.358     0.360     0.860    87   6.52  5.16 |    0.086    1.00     1623    2.56
+  iso            100     0.309     0.393     0.883    87  19.99  5.16 |    0.072  100.00     1424    4.61
+  perlabel       100     0.271     0.300     0.833    87  19.47  5.16 |    0.128  100.00     2621    6.11
+  B-no = Jacobi: 94.2% of decisions, whole set identical in 0% of docs; Jacobi passes mean 4.12, max 8
+  position (labels shuffled): yes-rate slot 1 0.130, slots 2..K 0.065, last 10% 0.048
+
+  Qwen3.6-35B-A3B-UD-IQ3_S   B-no on 500 docs, ablations on 100, gen on 0
+  method        docs  micro-F1  macro-F1  macroAUC  #lab    set  gold |  ≠Jacobi  passes   tokens   s/doc
+  bno (all)      500     0.303     0.263     0.901   100   3.15  5.05 |             1.00     1624    2.33
+  bno            100     0.302     0.227     0.902    87   3.11  5.16 |    0.024    1.00     1620    2.35
+  jacobi         100     0.383     0.327     0.900    87   5.50  5.16 |    0.000    3.39     5496    7.98
+  ph_unknown     100     0.216     0.267     0.852    87  32.98  5.16 |    0.275    1.00     1620    2.30
+  iso            100     0.337     0.372     0.896    87  12.66  5.16 |    0.073  100.00     1421    6.21
+  perlabel       100     0.140     0.144     0.862    87   0.82  5.16 |    0.050  100.00     3014   12.61
+  B-no = Jacobi: 97.6% of decisions, whole set identical in 19% of docs; Jacobi passes mean 3.39, max 6
+
+  gemma-3-4b-it   B-no on 500 docs, ablations on 100, gen on 0
+  method        docs  micro-F1  macro-F1  macroAUC  #lab    set  gold |  ≠Jacobi  passes   tokens   s/doc
+  bno (all)      500     0.176     0.167     0.840   100   7.72  5.05 |             1.00     1580    2.30
+  bno            100     0.203     0.179     0.839    87   7.54  5.16 |    0.247    1.00     1576    2.28
+  jacobi         100     0.192     0.218     0.829    87  31.89  5.16 |    0.000    8.85    13969   20.31
+  ph_unknown     100     0.209     0.235     0.832    87  26.78  5.16 |    0.156    1.00     1576    2.29
+  ph_q           100     0.105     0.128     0.778    87  86.55  5.16 |    0.551    1.00     1576    2.29
+  ph_yes         100     0.103     0.116     0.779    87  93.94  5.16 |    0.621    1.00     1576    2.29
+  blank          100     0.108     0.119     0.671    87  86.24  5.16 |    0.571    1.00     1476    2.15
+  order          100     0.192     0.177     0.775    87   6.21  5.16 |    0.281    1.00     1576    2.29
+  iso            100     0.148     0.197     0.837    87  50.55  5.16 |    0.285  100.00     1377    4.02
+  perlabel       100     0.301     0.324     0.839    87  17.86  5.16 |    0.246  100.00     2579    5.67
+  B-no = Jacobi: 75.3% of decisions, whole set identical in 0% of docs; Jacobi passes mean 8.85, max 24
+  position (labels shuffled): yes-rate slot 1 0.310, slots 2..K 0.060, last 10% 0.015
+
+======================================================================================================================
+meurlex21  K=21 labels
+
+  Qwen3.6-35B-A3B-UD-IQ3_S   B-no on 500 docs, ablations on 100, gen on 100
+  method        docs  micro-F1  macro-F1  macroAUC  #lab    set  gold |  ≠Jacobi  passes   tokens   s/doc
+  bno (all)      500     0.515     0.406     0.832    21   3.43  3.62 |             1.00      758    1.13
+  bno            100     0.526     0.420     0.841    20   3.43  3.57 |    0.061    1.00      756    1.12
+  jacobi         100     0.530     0.483     0.847    20   4.70  3.57 |    0.000    2.80     2112    3.12
+  ph_unknown     100     0.463     0.440     0.800    20   8.26  3.57 |    0.174    1.00      756    1.11
+  iso            100     0.508     0.486     0.842    20   6.08  3.57 |    0.079   21.00      715    1.83
+  perlabel       100     0.301     0.205     0.819    20   1.02  3.57 |    0.184   21.00     1026    3.23
+  gen            100     0.530     0.484     0.708    20   4.70  3.57 |    0.001    1.00      756    2.96
+  gen: all 21 lines parsed in 100% of docs, mean lines parsed 21.0, new tokens 111
+  gen ≠ Jacobi on fully parsed docs (100): 0.001 of decisions; gen set size 4.70 vs Jacobi 4.70  (gen scores are 0/1: its AUC is not a ranking)
+  B-no = Jacobi: 93.9% of decisions, whole set identical in 36% of docs; Jacobi passes mean 2.80, max 5
+
+======================================================================================================================
+meurlex127  K=127 labels
+
+  Qwen3.6-35B-A3B-UD-IQ3_S   B-no on 500 docs, ablations on 100, gen on 0
+  method        docs  micro-F1  macro-F1  macroAUC  #lab    set  gold |  ≠Jacobi  passes   tokens   s/doc
+  bno (all)      500     0.350     0.268     0.891   117   3.07  5.17 |             1.00     1899    2.71
+  bno            100     0.392     0.326     0.888    90   3.31  5.10 |    0.020    1.00     1897    2.71
+  jacobi         100     0.419     0.396     0.872    90   5.79  5.10 |    0.000    3.42     6483    9.25
+  ph_unknown     100     0.165     0.297     0.818    90  46.26  5.10 |    0.319    1.00     1897    2.67
+  iso            100     0.381     0.416     0.884    90   9.58  5.10 |    0.037  127.00     1644    7.62
+  perlabel       100     0.172     0.140     0.863    90   1.08  5.10 |    0.041  127.00     3682   15.77
+  B-no = Jacobi: 98.0% of decisions, whole set identical in 19% of docs; Jacobi passes mean 3.42, max 9
+
+======================================================================================================================
+meurlex567  K=567 labels
+
+  Qwen3.6-35B-A3B-UD-IQ3_S   B-no on 500 docs, ablations on 100, gen on 0
+  method        docs  micro-F1  macro-F1  macroAUC  #lab    set  gold |  ≠Jacobi  passes   tokens   s/doc
+  bno (all)      500     0.147     0.134     0.905   329   1.91  6.50 |             1.00     6199    9.67
+  bno            100     0.144     0.154     0.900   201   1.88  6.45 |    0.010    1.00     6197    9.62
+  jacobi         100     0.241     0.289     0.912   201   7.74  6.45 |    0.000    4.66    28886   44.86
+  ph_unknown     100     0.047     0.199     0.807   201 227.24  6.45 |    0.387    1.00     6197    9.66
+  iso            100     0.191     0.400     0.902   201  30.41  6.45 |    0.042  567.00     5064   30.62
+  perlabel       100     0.088     0.069     0.868   201   1.47  6.45 |    0.014  567.00    14472   66.97
+  B-no = Jacobi: 99.0% of decisions, whole set identical in 19% of docs; Jacobi passes mean 4.66, max 10

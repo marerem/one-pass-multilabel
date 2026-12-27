@@ -1,0 +1,406 @@
+% Draft. Every number below comes from paper/numbers.json (interp/set_tables.py) or runs/set_bench_full/report.txt,
+% computed from the full-precision records in runs/set_bench_full (runs/set_bench stored P(yes) rounded to 5 decimals).
+% System prompt: Jev's, chosen by a rule fixed in advance on held-out documents (interp/set_promptcmp.py,
+% paper/prompt_choice.json); the no-system-prompt B-no runs are in runs/set_bench_nosys_full.
+\documentclass[11pt]{article}
+\usepackage[review]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{inconsolata}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{array}
+\usepackage{colortbl}
+\usepackage{tikz}
+\usetikzlibrary{positioning,calc,arrows.meta}
+
+\newcommand{\bno}{\textsc{B-no}}
+
+\title{Answer Every Label at Once: One-Pass Multi-Label Classification\\with a Pre-Filled Answer Sheet}
+
+\author{Anonymous submission}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Zero-shot multi-label classification with a language model usually asks one yes/no question per label, so its cost
+grows with the number of labels $K$. We show that a single forward pass can answer all $K$ labels at once. We
+introduce \bno: the prompt lists the labels and is followed by one answer line per label, \mbox{\texttt{label: no}}, which
+we write ourselves; we store the position of every colon and read the model's probability of ``yes'' there. \bno{}
+is simple and needs no training or calibration. With Qwen3.6-35B-A3B it ranks labels as well as or better than $K$
+separate prompts on seven datasets with 11 to 567 labels; at 567 labels it is more accurate (macro AUC $.900$
+vs.\ $.868$) and $7\times$ faster. It also beats zero-shot NLI on all five document datasets and on arXiv
+categories with long descriptions. Our analysis shows that each pre-filled ``no'' makes the lines below it more
+cautious, which lowers recall on long lists but not the ranking, and that small models which fill in their own
+answers let one early ``yes'' lead to many more ``yes'' answers. We release code and model outputs.
+% TODO(author): add the repository link for the camera-ready / arXiv version (keep anonymous for review).
+\end{abstract}
+
+\section{Introduction}
+
+Instruction-tuned language models are strong zero-shot classifiers: asked whether a label applies to a text, they
+answer yes or no, and the probability of that answer is a usable score. Many
+classification questions, however, come in groups: which emotions a text expresses, which topics a news article
+covers, which of 567 subject areas a law concerns. The standard recipes ask about one label at a time, caching the
+shared prefix \citep{langner2025dichotomic}, or let the model generate the list of labels, which tends to suppress
+all but one label \citep{ma2025multilabel}. Both were tested on small label sets (24 and 11 labels), and
+\citet{langner2025dichotomic} leave hundreds of labels to future work.
+
+Asking one label at a time ties the cost to the number of labels: $K$ labels need $K$ sequences, each of which
+attends to the text again. This work started from Jev, a System-1 decision model that answers one typed question per
+forward pass \citep{jev}, and from a simple question: can a whole group of questions be answered in one pass?
+
+We show that it can. A causal language model predicts the next token at every position of its input, not only at
+the end. We append one answer line per label to the prompt (\mbox{\texttt{acq: no}}, \mbox{\texttt{alum: no}}, \dots) and store
+the position of every colon (Figure~\ref{fig:sheet}). One forward pass then gives, at each stored position, the
+model's probabilities of ``yes'' and ``no'' for that label, so all $K$ labels are answered at once. Since line $i$ is
+read with lines $1,\dots,i-1$ as context, what follows each colon matters; we write ``no'' (\bno). We challenge this choice with several alternatives:
+letting the model fill in its own answers, other pre-filled tokens, other label orders, and no label list in the
+prompt (\S\ref{sec:analysis}).
+
+On seven datasets with 11 to 567 labels, \bno{} ranks labels at least as well as asking about each label
+separately, and better than a zero-shot NLI classifier on long documents, while being up to $7\times$ faster
+(\S\ref{sec:results}). The pre-filled ``no'' has one side effect: further down a long list the model grows more
+cautious and finds fewer correct labels, but it still ranks them well. When small models fill in their own answers
+instead, one early ``yes'' leads to many more ``yes'' answers (\S\ref{sec:analysis}).
+
+\section{Method}
+\label{sec:method}
+
+\paragraph{One input, stored positions.} For a text $x$ and labels $\ell_1,\dots,\ell_K$ we build one input
+(Figure~\ref{fig:sheet}): the prompt (text, question, label list, instruction) followed by one answer line
+\mbox{\texttt{$\ell_i$: no}} per label, in the order of the list; together these lines are the \emph{answer
+sheet}. While building it we store $t_i$, the position of the
+colon in line $i$. One forward pass predicts the next token at every position; we keep only $t_1,\dots,t_K$ and, with
+\mbox{$s_i(w) = \log p_\theta(w \mid \text{tokens}_{\le t_i})$}, renormalise over ``yes'' and ``no'':
+\begin{equation}
+P(\ell_i \mid x) = \sigma\big(s_i(\text{yes}) - s_i(\text{no})\big).
+\end{equation}
+A label is predicted if $P(\ell_i \mid x) \ge 0.5$; we use the raw probabilities, without calibration or a tuned
+threshold. The model still reads all tokens, but the final projection onto the vocabulary is only needed
+at the $K$ stored positions.
+
+\begin{figure}[t]
+\centering
+\footnotesize
+\begin{tikzpicture}[
+  tok/.style={draw=blue!35, fill=blue!6, inner sep=1.6pt, font=\ttfamily\footnotesize, minimum height=4.2mm, anchor=west},
+  colon/.style={tok, fill=orange!30, draw=orange!80!black, font=\ttfamily\bfseries\footnotesize},
+  nl/.style={tok, draw=none, fill=none, text=black!45, font=\footnotesize},
+  dots/.style={nl, font=\itshape\footnotesize},
+  idx/.style={font=\tiny\sffamily, text=orange!80!black, inner sep=0.5pt},
+  val/.style={font=\scriptsize, inner sep=1pt},
+  rd/.style={-{Stealth[length=1.6mm]}, orange!80!black, semithick}]
+\node[draw=black!30, fill=black!4, text width=7.1cm, inner sep=4pt, anchor=north west, align=left] (P) at (0,0)
+ {\textbf{prompt}\\[1pt]\ttfamily Text: GRAIN SHIPS LOADING AT PORTLAND There were six grain ships loading and eight
+  ships were waiting to load at Portland, according to the Portland Merchants Exchange.\\[2pt]
+  Task: Which topics is the news article about?\\[2pt]
+  Labels:\\ - acq\\ - alum\\ \textrm{\itshape\dots\ 90 labels, one per line \dots}\\ - zinc\\[2pt]
+  For each label, answer whether it applies. Answer every label on its own line, in this order, as
+  \mbox{`label: yes'} or \mbox{`label: no'}.};
+\node[anchor=north west, inner sep=0pt, align=left] (H) at ($(P.south west)+(0,-0.2)$)
+ {\textbf{answer lines}, appended by us: labels again, each + ``no''};
+\node[tok] (a1) at ($(H.south west)+(0,-0.62)$) {acq};
+\node[colon, right=0pt of a1] (c1) {:}; \node[tok, right=0pt of c1] (n1) {no}; \node[nl, right=0pt of n1] (r1) {\textbackslash n};
+\node[tok, right=1pt of r1] (a2) {alum};
+\node[colon, right=0pt of a2] (c2) {:}; \node[tok, right=0pt of c2] (n2) {no}; \node[nl, right=0pt of n2] (r2) {\textbackslash n};
+\node[tok, right=1pt of r2] (a3) {barley};
+\node[colon, right=0pt of a3] (c3) {:}; \node[tok, right=0pt of c3] (n3) {no}; \node[nl, right=0pt of n3] (r3) {\textbackslash n};
+\node[dots, right=0pt of r3] {\dots};
+\node[tok] (a4) at ($(a1.west)+(0,-1.45)$) {grain};
+\node[colon, right=0pt of a4] (c4) {:}; \node[tok, right=0pt of c4] (n4) {no}; \node[nl, right=0pt of n4] (r4) {\textbackslash n};
+\node[dots, right=0pt of r4] (d4) {\dots};
+\node[tok, right=1pt of d4] (a5) {ship};
+\node[colon, right=0pt of a5] (c5) {:}; \node[tok, right=0pt of c5] (n5) {no}; \node[nl, right=0pt of n5] (r5) {\textbackslash n};
+\node[tok, right=1pt of r5] (a6) {trade};
+\node[colon, right=0pt of a6] (c6) {:}; \node[tok, right=0pt of c6] (n6) {no}; \node[nl, right=0pt of n6] (r6) {\dots};
+\foreach \c/\t in {c1/475, c2/479, c3/484, c4/606, c5/836, c6/906}
+  {\node[idx, above=0.5pt of \c] {\t};}
+\foreach \c/\v in {c1/.00, c2/.00, c3/.09, c6/.09}
+  {\draw[rd] (\c.south) -- ++(0,-0.3) node[val, below] {\v};}
+\foreach \c/\v in {c4/1.00, c5/.93}
+  {\draw[rd] (\c.south) -- ++(0,-0.3) node[val, below] {\textbf{\v}\,\checkmark};}
+\node[draw=orange!80!black, fill=orange!6, text width=7.1cm, inner sep=3.5pt, anchor=north west, align=left,
+      font=\footnotesize] at ($(a4.south west)+(0,-0.68)$)
+ {\textbf{Input:} the 933 tokens (prompt + answer lines) \emph{and} the stored position of every ``:'',
+  \mbox{$t = (475, 479, 484, \dots, 931)$}, one per label.\\
+  \textbf{One forward pass:} $P(\text{yes})$ at each stored position (\checkmark\ = gold label).};
+\end{tikzpicture}
+\caption{\bno{} on a real Reuters article (Qwen3.6). Positions are token indices in the full input, which also
+holds the system message (omitted here). The ``no'' after a colon is never read for its own line, only as context
+for later lines. Only the two gold labels reach $0.5$.}
+\label{fig:sheet}
+\end{figure}
+
+\paragraph{Alternatives.} Line $i$ is read with lines \mbox{$1,\dots,i-1$} as context, so what we write after each colon
+can change later answers; \bno{} fixes it to ``no''. We compare other pre-filled tokens (``unknown'' as in
+\citealp{yofo}, ``?'', ``yes'', or nothing, \emph{blank}); \emph{Jacobi} \citep{santilli2023parallel}, which fills in
+the model's own answers and reads again until no answer changes, giving exactly the lines that
+greedy decoding would write; and \emph{isolated lines}, where each line sees the prompt but no other answer line.
+
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{\input{tables/main_auc.tex}}
+\caption{Macro AUC (LLM rows: Qwen3.6). \emph{Answer sheet}: \bno{} and other ways to fill or read the sheet
+(\S\ref{sec:method}). \emph{Baselines}: \S\ref{sec:setup}. Passes: forward passes per document ($K$ = number of
+labels; Jacobi: mean). Best per column in bold; intervals and set sizes in Table~\ref{tab:ci}.}
+\label{tab:main}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/scaling.pdf}
+\caption{The label set grows on the same MultiEURLEX documents (EuroVoc levels 1--3), Qwen3.6. Left: macro AUC,
+with 95\% bootstrap bands. Right: precision (circles) and recall (squares, dashed) at $P\ge0.5$ for \bno{} and
+per-label prompts; dotted: chance.}
+\label{fig:scaling}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\columnwidth}{!}{\input{tables/arxiv.tex}}
+\caption{arXiv cs papers (40 labels, 200 papers; LLM: Qwen3.6): macro AUC over the 31 categories present and over the 15 with at least five (AUC$_{\ge5}$); micro precision and recall at $P\ge0.5$ (chance P: $.04$).}
+\label{tab:arxiv}
+\end{table}
+
+\section{Experimental setup}
+\label{sec:setup}
+
+\paragraph{Data.} We use seven test sets with 11 to 567 labels. Two hold short texts labelled with emotions:
+SemEval-2018 E-c \citep[11 emotions, tweets;][]{mohammad2018semeval} and GoEmotions \citep[28 labels,
+Reddit;][]{demszky2020goemotions}. Two hold longer documents labelled with topics: Reuters-21578 ModApte
+\citep[90 topics;][]{lewis1997reuters} and EUR-LEX from LexGLUE \citep[100 EuroVoc concepts;][]{chalkidis2022lexglue}.
+The last three come from MultiEURLEX \citep{chalkidis2021multieurlex}: the same English test documents, labelled at
+EuroVoc levels 1, 2 and 3 (21, 127 and 567 labels), so that only the number of labels changes. We shorten each document to its
+first 300 words, so that every input fits the model's context. From each test set we draw one random sample of 200 documents (SemEval, GoEmotions) or 100 (the
+others), and all methods see exactly these documents. To test long label descriptions, we add 200 computer-science papers submitted to arXiv on
+1--20 November 2026, after the models' training data. Their labels are the 40 cs categories,
+given by name alone or with arXiv's official description; the gold labels are the authors' own categories
+(1.6 per paper).
+
+\paragraph{Models.} Our main model is Qwen3.6-35B-A3B (3B active parameters), run as a
+3-bit GGUF quantisation (UD-IQ3\_S) in llama.cpp on an Apple M4 Pro laptop (24\,GB). For the analysis we add three
+small models in bf16: Llama-3.2-3B-Instruct, Qwen3-4B-Instruct-2507 and Gemma-3-4B-it. Labels
+are given by name, in the dataset's own order. All prompts open with the system
+message of the open-source \texttt{jevify} package, our starting point (Appendix~\ref{app:prompt}); removing it changes little (\S\ref{sec:prompt}).
+
+\paragraph{Baselines.} We compare against three baselines. Our primary baseline, \emph{per-label prompts}, follows the
+standard approach of querying one label at a time \citep{langner2025dichotomic}: each label
+receives its own yes/no question, the shared prefix is cached, and the score is read exactly as in \bno{}. Since only the
+number of labels per input differs (one versus $K$), this comparison isolates the effect of
+answering all labels jointly and sets the cost that a single pass must beat. The other two use no generative
+model. \emph{Zero-shot NLI} \citep{yin2019zeroshot} casts each label as a hypothesis (``This text is about
+\{label\}.'') and scores it with a DeBERTa-v3-large cross-encoder fine-tuned for NLI
+\citep{he2023debertav3,laurer2023universal}, taking $P$(entailment) against contradiction, one pass per label.
+\emph{Embedding similarity} encodes the text and each hypothesis independently with BGE-large-en-v1.5
+\citep{xiao2024cpack} and uses their cosine similarity, a score rather than a probability.
+
+\paragraph{Metrics.} Our main metric is macro ROC AUC. For each label, AUC measures how well the scores rank the
+documents that have the label above those that do not; we average it over the labels that occur in the sample. AUC
+depends only on this ranking, so raw scores need no calibration. To evaluate yes/no decisions, we also report
+micro-averaged precision and recall at $P\ge0.5$. For uncertainty, we resample the documents 1000 times and report
+95\% percentile bootstrap intervals. To compare two methods, we compute their difference on the same resamples and
+call it significant when its 95\% interval does not contain zero.
+
+\section{Results}
+\label{sec:results}
+
+\paragraph{One pass is enough.} Table~\ref{tab:main} shows that \bno{} matches or exceeds $K$ per-label prompts on all
+seven datasets; the paired difference is significant on Reuters ($+.012$), EUR-LEX ($+.040$), MultiEURLEX L2
+($+.025$) and L3 ($+.032$). Against zero-shot NLI, \bno{} is clearly better on
+the five document-level datasets ($+.063$ to $+.108$) and on par on the two emotion datasets, likely because their short texts and plain labels (``joy'') are close to
+the sentence pairs NLI models are trained on. With small models, \bno{} also beats per-label prompts for
+Llama-3.2-3B and Qwen3-4B (significant in seven of eight cases) and ties with Gemma-3-4B (Table~\ref{tab:small}).
+
+\paragraph{Cost.} \bno{} reads the text once and each label twice, in the list and on its answer line (8--11 tokens
+per label, depending on name length). On the same MultiEURLEX documents it is $3\times$ faster than cached per-label
+prompts at $K{=}21$ and $7\times$ faster at $K{=}567$ (Table~\ref{tab:cost}, one laptop): 6.2k tokens and 9.6\,s per document, versus 14.5k tokens and 67\,s for per-label prompts and 45\,s for Jacobi.
+
+\paragraph{Scaling with $K$.} Figure~\ref{fig:scaling} grows the label set on fixed documents from 21 to 567 labels, far beyond the 24 of
+prior evaluations. \bno{} ranks above
+all three baselines at every level, and its lead over per-label prompts grows with $K$ ($+.022$, $+.025$, $+.032$;
+significant from $K{=}127$). Jacobi and isolated lines do not pull ahead either: at $K{=}567$ neither is significantly better
+($+.012$, $+.001$), and at $K{=}127$ Jacobi is significantly lower ($-.016$). What degrades with $K$
+is the decision at $P\ge0.5$ (Figure~\ref{fig:scaling}, right): \bno{}'s recall falls from $.52$ to $.09$ and precision from
+$.54$ to $.32$, still 28 times chance ($.011$). Per-label prompts degrade too, with lower recall at every $K$, so part
+of the drop reflects harder labels. The other part is the sheet: with more labels, later lines follow more pre-filled
+``no'' answers and say yes less often (\S\ref{sec:analysis}); isolated lines, which see none, keep recall $.55$.
+
+
+\paragraph{Long label descriptions.} On arXiv (Table~\ref{tab:arxiv}), \bno{} is again the best method, with label
+names ($.961$) and with descriptions ($.954$), significantly ahead of per-label prompts ($+.041$, $+.030$). On this dataset, descriptions
+do not help ranking: they grow the prompt
+from 0.7k to 3.0k tokens without raising AUC ($-.007$, not significant) and only trade recall ($.80\to.68$) for
+precision ($.45\to.54$).
+
+\paragraph{System prompt.}
+\label{sec:prompt}
+Before the final runs, we fixed a rule on held-out documents: drop the \texttt{jevify} system message only if this
+raises mean AUC by at least $.005$. Dropping it changed mean AUC by $+.001$, so we kept it (Table~\ref{tab:prompt}).
+
+\section{What fills the sheet}
+\label{sec:analysis}
+
+\paragraph{Greedy decoding cascades.} Jacobi re-reading converges in 2.2--4.7 passes to line-by-line greedy decoding.
+With Qwen3.6 it agrees with \bno{} on 94--99\% of decisions; with small models on long lists it does not, because once
+a few lines say ``yes'', later lines follow (Figure~\ref{fig:cascade}). On EUR-LEX, Llama-3.2-3B's greedy
+sheet holds 64.9 labels per document against 5.2 gold, and its AUC drops from $.866$ to $.739$. Pre-filling ``no''
+fixes every line's context, so early mistakes cannot spread.
+
+\paragraph{The placeholder.} Averaged over four datasets, ``no'' gives the highest AUC for all four models and set
+sizes closest to gold (Figure~\ref{fig:placeholder}). Pre-filling ``?'', ``unknown'' or ``yes'' instead
+flips the sheet toward yes (46 to 565 labels per document instead of 2--3) at a large cost in AUC; with ``yes'' it
+falls below chance ($.28$, $.19$). The word itself matters little: answer codes ``A''/``B'' with ``B'' pre-filled come close to \bno{}
+($.873$, $.897$; Table~\ref{tab:sheet}).
+
+\paragraph{Earlier lines steer later ones.} With ``no'' pre-filled, Qwen3.6 grows more conservative down the list:
+on MultiEURLEX L2 the mean log-odds of gold labels fall from $+0.4$ in the first fifth of the sheet to $-5.2$ in the
+last. Reversing or alphabetising the labels separates position from label: for the same label in the same document,
+moving it from the first line to the last lowers a gold label's log-odds by $3.4$ $[3.1,3.6]$ at $K{=}127$ and $3.6$
+$[3.2,3.9]$ at $K{=}567$. This lowers recall, not ranking: AUC changes by at most $.013$ between the three orders
+(Table~\ref{tab:sheet}; small models: up to $.025$). Telling the model that the pre-filled \texttt{no} is a
+placeholder, not an answer, changes neither AUC nor the decay. The label list in the prompt is needed: with the labels
+only on the sheet, AUC drops by $.09$ at both $K$, with under one predicted label per document.
+
+\section{Related work}
+
+\paragraph{One pass, many labels.} YOFO \citep{yofo} fine-tunes a multimodal model to judge several requirements in
+one pass: each requirement ends with an ``unknown'' placeholder, and yes/no is read just before it, as we read at the
+colon; we need no fine-tuning and find ``no'' the better placeholder. Trained single-pass classifiers map labels to
+output tokens \citep{salsa,koa} or input schema slots \citep{gliguard}. In dLLM-SetScore \citep{dllmsetscore}, a diffusion model
+(LLaDA) given all labels in one prompt calls the first slot positive on 99--100\% of inputs, so labels are scored
+separately; our small models' shuffled sheets say yes on the first line in at most 31\%. IPPD \citep{ippd} masks
+several questions in one prompt to match separate prompts, like our isolated lines. For thousands of labels,
+supervised models train on the full set \citep{chalkidis-etal-2019-large} and zero-shot LLMs rerank a shortlist
+\citep{zhu-zamani-2024-icxml}, which \bno{} could score in one pass.
+
+\paragraph{Dependence between labels.} Classifier chains \citep{read2011chains} predict labels in sequence, each
+conditioned on earlier decisions, so their order matters. Greedy decoding of the sheet is a zero-shot classifier
+chain, which Jacobi iteration \citep{santilli2023parallel} computes as a fixed point; \bno{} fixes every earlier
+decision to ``no''. Our position and placeholder effects resemble known biases
+\citep{liu2024lost,zhao2021calibrate}.
+
+\section{Conclusion}
+
+A pre-filled answer sheet answers $K$ labels in one forward pass, without training or calibration, and ranks them as
+well as or better than $K$ separate questions, up to 567 labels. Its weakness, a pull toward ``no'' that lowers recall
+on long lists, comes partly from the sheet itself. Next steps are a calibration-free decision rule and candidate
+retrieval for thousands of labels.
+
+\section*{Limitations}
+
+We evaluate one large model, in a 3-bit quantisation, and three small models; other model families may behave
+differently. All data are in English, and documents are cut to their first 300 words, so full-length documents are
+not tested. Except for the arXiv papers, the benchmarks predate the models and may be part of their training data.
+Timings are from one laptop with llama.cpp and are meant for relative comparison, not as serving throughput. Each
+dataset is evaluated on a sample of 100--200 documents, so small differences are within the intervals, and we do not
+correct for multiple comparisons. On long label lists \bno{} is too conservative at the 0.5 threshold (1.9 predicted
+vs.\ 6.5 gold labels at $K{=}567$), partly because of the position effect in \S\ref{sec:analysis}; we do not tune a
+threshold. Long label descriptions are tested on one dataset of 40 labels only, and label sets of thousands (which
+would need retrieval) are not tested. Gold arXiv categories are chosen by authors and are incomplete. All methods
+except the check in \S\ref{sec:prompt} use the \texttt{jevify} system message.
+
+\bibliography{refs}
+
+\appendix
+
+\section{Prompt}
+\label{app:prompt}
+
+System message (from the open-source \texttt{jevify} package, v0.0.1, Apache-2.0):
+\begin{quote}\small\ttfamily
+You are a System One model: you read a state and answer one question about it with exactly one of the allowed
+answers. Do not explain.
+\end{quote}
+User message (task question per dataset, e.g.\ ``Which topics is the news article about?''):
+\begin{quote}\small\ttfamily
+Text:\\ \{text\}\\[2pt]
+Task: \{task\}\\ Labels:\\ - \{label 1\}\\ - \{label 2\}\\ \dots\\[2pt]
+For each label, answer whether it applies. Answer every label on its own line, in this order, as `label: yes` or
+`label: no`.
+\end{quote}
+System and user message are formatted with the model's chat template, which ends with the header of the assistant turn (for Qwen, \texttt{<|im\_start|>assistant}, once, with thinking disabled). Directly after it we append the sheet \texttt{\{label 1\}: no}\textbackslash n\texttt{\{label 2\}: no} \dots; the whole sequence is one input, and nothing is generated.
+Per-label prompts ask ``\{task\} Does the label ``\{label\}'' apply to the text? Answer yes or no.'' and are read after
+``Answer:''. The NLI statement is ``This text expresses \{label\}.'' for the emotion datasets and ``This text is about
+\{label\}.'' for the others; the text is the premise, cut to 512 tokens.
+
+\section{Additional results}
+
+\begin{figure*}[h]
+\centering
+\includegraphics[width=\textwidth]{figures/cascade.pdf}
+\caption{Share of lines answered ``yes'' by position in the label list (deciles). Solid: line-by-line greedy (Jacobi
+fixed point); dashed: \bno.}
+\label{fig:cascade}
+\end{figure*}
+
+\begin{figure*}[h]
+\centering
+\includegraphics[width=\textwidth]{figures/placeholder.pdf}
+\caption{Token pre-filled in every answer slot, averaged over SemEval, GoEmotions, Reuters and EUR-LEX. Left: macro AUC;
+right: predicted / gold set size (geometric mean, log scale). Qwen3.6 was run with ``no'' and ``unknown'' only.}
+\label{fig:placeholder}
+\end{figure*}
+
+\begin{table}[h]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{\input{tables/sheet.tex}}
+\caption{What fills the sheet, Qwen3.6 on MultiEURLEX L2 and L3 (100 documents): macro AUC and mean predicted set
+size. Top: label order; middle: placeholders, with the sentence ``the pre-filled token is a placeholder, not an
+answer'' where marked; bottom: answer codes ``A'' (applies) / ``B'' defined in the prompt, and ``yes''; last row: the prompt does not list the
+labels, which appear only on the sheet. With ``yes'' or ``A'' pre-filled every
+label gets a confident yes, gold labels slightly less so than the rest (median log-odds $+8.6$ vs.\ $+10.1$ at
+$K{=}127$), which inverts the ranking.}
+\label{tab:sheet}
+\end{table}
+
+\begin{table*}[h]
+\centering
+\small
+\input{tables/prompt.tex}
+\caption{\bno{} (Qwen3.6) with the \texttt{jevify} system message and without any system message: macro AUC on the held-out documents
+101--500 (SemEval, GoEmotions: 201--500), where the choice was made, and on the reported documents, with the paired 95\%
+bootstrap interval of the difference.}
+\label{tab:prompt}
+\end{table*}
+
+\begin{table*}[h]
+\centering
+\small
+\input{tables/cost.tex}
+\caption{Cost per document with Qwen3.6 (llama.cpp, Apple M4 Pro): tokens processed and seconds. Per-label prompts
+share a cached prefix; Jacobi: mean passes to the fixed point (capped at 40 on L3, never reached).}
+\label{tab:cost}
+\end{table*}
+
+\begin{table*}[h]
+\centering
+\small
+\input{tables/small_models.tex}
+\caption{Small models: macro AUC (mean predicted set size) per readout.}
+\label{tab:small}
+\end{table*}
+
+\begin{table*}[h]
+\centering
+\scriptsize
+\input{tables/ci_qwen36.tex}
+\caption{Qwen3.6 and baselines: macro AUC with 95\% bootstrap interval, micro-F1 at $P\ge0.5$, and mean predicted /
+gold set size.}
+\label{tab:ci}
+\end{table*}
+
+\end{document}

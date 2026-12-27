@@ -1,0 +1,12 @@
+\begin{tabular}{lccccccccc}
+\toprule
+ & & \multicolumn{4}{c}{Label names} & \multicolumn{4}{c}{Names + descriptions} \\
+Method & Passes & AUC & AUC$_{\ge5}$ & P & R & AUC & AUC$_{\ge5}$ & P & R \\
+\midrule
+\bno{} (ours) & 1 & \textbf{0.961} & 0.956 & 0.45 & 0.80 & \textbf{0.954} & 0.955 & 0.54 & 0.68 \\
+\midrule
+Per-label prompts (baseline) & $K$ & 0.921 & 0.907 & 0.53 & 0.46 & 0.924 & 0.935 & 0.46 & 0.62 \\
+Zero-shot NLI (baseline) & $K$ & 0.829 & 0.861 & 0.17 & 0.71 & 0.727 & 0.728 & 0.06 & 0.96 \\
+Embedding similarity (baseline) & 1 & 0.889 & 0.892 & -- & -- & 0.869 & 0.879 & -- & -- \\
+\bottomrule
+\end{tabular}
