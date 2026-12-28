@@ -139,8 +139,8 @@ def tables(out):
     # rows grouped as: the answer sheet (ours: B-no and other ways to fill / read the sheet, Sec. 2) | baselines (Sec. 3)
     groups = [("\\shortstack[l]{\\textit{Answer sheet}\\\\\\textit{(ours)}}",
                [(BIG, "bno", "B-no (ours), 1 pass", "\\bno{} (pre-filled `no')", "1"),
-                (BIG, "ph_unknown", "Placeholder `unknown', 1", "Pre-filled `unknown'", "1"),
-                (BIG, "jacobi", "Jacobi = greedy", "Own answers (Jacobi = greedy)", "2.2--4.7"),
+                (BIG, "ph_unknown", "Pre-filled `unknown'", "Pre-filled `unknown' (YOFO)", "1"),
+                (BIG, "jacobi", "Jacobi", "Jacobi (own answers)", "2.2--4.7"),
                 (BIG, "iso", "Isolated lines, $K$", "Isolated lines", "$K$")]),
               ("\\textit{Baselines}",
                [(BIG, "perlabel", "Per-label prompts, $K$", "Per-label prompts", "$K$"),
@@ -162,16 +162,18 @@ def tables(out):
     L += ["\\bottomrule", "\\end{tabular}"]
     open(PAPER / "tables" / "main_auc.tex", "w").write("\n".join(L) + "\n")
 
-    # CI + set size for B-no vs NLI vs per-label (appendix)
+    # CI + set size for every method (appendix): dataset as a multirow, method names as in Table 1, 3-decimal CIs
+    short = {c[1]: c[3] for _, g in groups for c in g}
     L = ["\\begin{tabular}{llccc}", "\\toprule", "Dataset & Method & Macro AUC [95\\% CI] & Micro-F1 & $|\\hat{Y}|$ / $|Y|$ \\\\", "\\midrule"]
     for d in DATASETS:
-        for m, meth, lab in cols:
-            r = D[d]["res"].get(f"{m}|{meth}")
-            if r is None:
-                continue
+        rows = [(meth, D[d]["res"].get(f"{m}|{meth}")) for m, meth, _ in cols]
+        rows = [(meth, r) for meth, r in rows if r is not None]
+        for k, (meth, r) in enumerate(rows):
             f1 = "--" if r["f1"] is None else f"{r['f1']:.3f}"
             size = "--" if r["size"] is None else f"{r['size']:.1f} / {D[d]['gold']:.1f}"
-            L.append(f"{D[d]['name']} & {lab} & {fmt(r)} & {f1} & {size} \\\\")
+            ci = f"{r['auc']:.3f}\\,{{\\scriptsize[{r['auc_ci'][0]:.3f}, {r['auc_ci'][1]:.3f}]}}"
+            head = f"\\multirow{{{len(rows)}}}{{*}}{{{D[d]['name']}}}" if k == 0 else ""
+            L.append(f"{head} & {short[meth]} & {ci} & {f1} & {size} \\\\")
         L.append("\\midrule")
     L[-1] = "\\bottomrule"; L.append("\\end{tabular}")
     open(PAPER / "tables" / "ci_qwen36.tex", "w").write("\n".join(L) + "\n")
@@ -181,8 +183,8 @@ def tables(out):
     L = ["\\begin{tabular}{ll" + "c" * 4 + "}", "\\toprule",
          "Model & Method & " + " & ".join(D[d]["name"] for d in DATASETS[:4]) + " \\\\", "\\midrule"]
     for m in small:
-        for meth, lab in (("bno", "B-no"), ("jacobi", "Jacobi"), ("iso", "Isolated"), ("perlabel", "Per-label"),
-                          ("ph_unknown", "`unknown'"), ("ph_q", "`?'"), ("blank", "blank"), ("ph_yes", "`yes'")):
+        for meth, lab in (("bno", "\\bno{}"), ("jacobi", "Jacobi"), ("iso", "Isolated lines"), ("perlabel", "Per-label prompts"),
+                          ("ph_unknown", "Pre-filled `unknown'"), ("ph_q", "Pre-filled `?'"), ("blank", "Blank"), ("ph_yes", "Pre-filled `yes'")):
             cells = []
             for d in DATASETS[:4]:
                 r = D[d]["res"].get(f"{m}|{meth}")
@@ -192,13 +194,15 @@ def tables(out):
     L[-1] = "\\bottomrule"; L.append("\\end{tabular}")
     open(PAPER / "tables" / "small_models.tex", "w").write("\n".join(L) + "\n")
 
-    # cost on Qwen3.6
-    L = ["\\begin{tabular}{lrrrrrr}", "\\toprule",
-         "Dataset ($K$) & \\multicolumn{2}{c}{B-no} & \\multicolumn{2}{c}{Per-label} & \\multicolumn{2}{c}{Jacobi} \\\\",
-         " & tokens & s & tokens & s & passes & s \\\\", "\\midrule"]
+    # cost on Qwen3.6: tokens processed and seconds per document; Jacobi also passes
+    L = ["\\begin{tabular}{lrrrrrrrrr}", "\\toprule",
+         "Dataset ($K$) & \\multicolumn{2}{c}{\\bno{} (1 pass)} & \\multicolumn{2}{c}{Isolated lines ($K$)} & \\multicolumn{2}{c}{Per-label prompts ($K$)} & \\multicolumn{3}{c}{Jacobi} \\\\",
+         "\\cmidrule(lr){2-3}\\cmidrule(lr){4-5}\\cmidrule(lr){6-7}\\cmidrule(lr){8-10}",
+         " & tokens & s & tokens & s & tokens & s & passes & tokens & s \\\\", "\\midrule"]
     for d in DATASETS:
-        b, p, j = (D[d]["res"].get(f"{BIG}|{x}") for x in ("bno", "perlabel", "jacobi"))
-        L.append(f"{D[d]['name']} ({D[d]['K']}) & {b['tokens']:.0f} & {b['sec']:.1f} & {p['tokens']:.0f} & {p['sec']:.1f} & {j['iters']:.1f} & {j['sec']:.1f} \\\\")
+        b, i_, p, j = (D[d]["res"].get(f"{BIG}|{x}") for x in ("bno", "iso", "perlabel", "jacobi"))
+        L.append(f"{D[d]['name']} ({D[d]['K']}) & {b['tokens']:.0f} & {b['sec']:.1f} & {i_['tokens']:.0f} & {i_['sec']:.1f} & "
+                 f"{p['tokens']:.0f} & {p['sec']:.1f} & {j['iters']:.1f} & {j['tokens']:.0f} & {j['sec']:.1f} \\\\")
     L += ["\\bottomrule", "\\end{tabular}"]
     open(PAPER / "tables" / "cost.tex", "w").write("\n".join(L) + "\n")
 

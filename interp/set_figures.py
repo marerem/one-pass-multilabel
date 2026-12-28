@@ -1,7 +1,7 @@
 """Paper figures from paper/numbers.json (written by interp/set_tables.py) -> paper/figures/*.pdf
 
     scaling.pdf      macro AUC, and precision / recall at 0.5, vs number of labels (MultiEURLEX levels 1-3, same documents), Qwen3.6
-    cascade.pdf      yes-rate along the label list, B-no vs line-by-line greedy (Jacobi), Reuters and EUR-LEX
+    cascade.pdf      yes-rate along the label list, B-no vs Jacobi (own answers), Reuters and EUR-LEX
     placeholder.pdf  what fills the answer slots: macro AUC and predicted/gold set size, 4 datasets
 
     .venv/bin/python interp/set_figures.py
@@ -61,20 +61,28 @@ def scaling():
 
 
 def cascade():
-    models = [("Llama-3.2-3B-Instruct", "Llama-3.2-3B"), ("gemma-3-4b-it", "Gemma-3-4B"), (BIG, "Qwen3.6-35B")]
-    fig, axes = plt.subplots(1, 2, figsize=(COL * 2, 1.9), sharey=False)
+    """yes-rate by position in the (fixed) label list, deciles: Jacobi (own answers) vs B-no, four models, with the share
+    of gold labels per decile as a reference (so label-frequency spikes are not mistaken for a cascade)"""
+    from setdata import load
+    models = [("Llama-3.2-3B-Instruct", "Llama-3.2-3B"), ("Qwen3-4B-Instruct-2507", "Qwen3-4B"), ("gemma-3-4b-it", "Gemma-3-4B"),
+              (BIG, "Qwen3.6-35B")]
+    fig, axes = plt.subplots(1, 2, figsize=(COL * 2, 2.0), sharey=True)
     for ax, ds in zip(axes, ["reuters", "eurlex"]):
         C = NUM["cascade"][ds]
+        labels, docs = load(ds); docs = docs[:100]
+        Y = np.array([[l in set(d["gold"]) for l in labels] for d in docs])
+        gold = [float(x.mean()) for x in np.array_split(Y.mean(0), 10)]
         x = np.arange(1, 11)
         for (m, lab), c in zip(models, SERIES):
-            ax.plot(x, C[f"{m}|jacobi"], color=c, marker="o", markeredgecolor="white", markeredgewidth=0.8,
-                    label=f"{lab}, line-by-line greedy")
+            ax.plot(x, C[f"{m}|jacobi"], color=c, marker="o", markeredgecolor="white", markeredgewidth=0.8, label=f"{lab}, Jacobi")
             ax.plot(x, C[f"{m}|bno"], color=c, linestyle=(0, (3, 2)), linewidth=1.2, label=f"{lab}, B-no")
+        ax.plot(x, gold, color=INK2, linestyle=":", linewidth=1.3, label="gold labels")
         ax.set_title(f"{D[ds]['name']} ($K$={D[ds]['K']}, gold {D[ds]['gold']:.1f} labels/doc)", fontsize=7.5, color=INK)
-        ax.set_xticks(x); ax.set_xlabel("position in the label list (decile)"); ax.set_ylabel("share of lines answered yes")
+        ax.set_xticks(x); ax.set_xlabel("position in the label list (decile)")
+    axes[0].set_ylabel("share of lines answered yes")
     h, l = axes[0].get_legend_handles_labels()
-    fig.legend(h, l, loc="upper center", ncol=3, fontsize=6.5, bbox_to_anchor=(0.5, 1.02))
-    fig.tight_layout(pad=0.3, rect=(0, 0, 1, 0.80)); fig.savefig(PAPER / "figures" / "cascade.pdf", bbox_inches="tight", pad_inches=0.02)
+    fig.legend(h, l, loc="upper center", ncol=5, fontsize=6.2, bbox_to_anchor=(0.5, 1.03), columnspacing=1.0, handlelength=1.8)
+    fig.tight_layout(pad=0.3, rect=(0, 0, 1, 0.78)); fig.savefig(PAPER / "figures" / "cascade.pdf", bbox_inches="tight", pad_inches=0.02)
 
 
 def placeholder():
