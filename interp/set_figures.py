@@ -1,7 +1,7 @@
 """Paper figures from paper/numbers.json (written by interp/set_tables.py) -> paper/figures/*.pdf
 
     scaling.pdf      macro AUC, and precision / recall at 0.5, vs number of labels (MultiEURLEX levels 1-3, same documents), Qwen3.6
-    cascade.pdf      yes-rate along the label list, B-no vs Jacobi (own answers), Reuters and EUR-LEX
+    cascade.pdf      yes-rate along the label list, NPR vs Jacobi (own answers), Reuters and EUR-LEX
     placeholder.pdf  what fills the answer slots: macro AUC and predicted/gold set size, 4 datasets
 
     .venv/bin/python interp/set_figures.py
@@ -33,7 +33,7 @@ def scaling():
     of a random yes (share of gold label slots)"""
     levels = ["meurlex21", "meurlex127", "meurlex567"]
     K = [D[d]["K"] for d in levels]
-    rows = [(f"{BIG}|bno", "B-no (ours)"), (f"{BIG}|perlabel", "Per-label prompts (baseline)"),
+    rows = [(f"{BIG}|bno", "NPR (ours)"), (f"{BIG}|perlabel", "Per-label prompts (baseline)"),
             ("baseline|emb", "Embedding similarity (baseline)"), ("baseline|nli", "Zero-shot NLI (baseline)")]
     fig, (ax, bx) = plt.subplots(1, 2, figsize=(COL, 2.35), gridspec_kw=dict(wspace=0.42))
     for (key, lab), c in zip(rows, SERIES):
@@ -61,7 +61,7 @@ def scaling():
 
 
 def cascade():
-    """yes-rate by position in the (fixed) label list, deciles: Jacobi (own answers) vs B-no, four models, with the share
+    """yes-rate by position in the (fixed) label list, deciles: Jacobi (own answers) vs NPR, four models, with the share
     of gold labels per decile as a reference (so label-frequency spikes are not mistaken for a cascade)"""
     from setdata import load
     models = [("Llama-3.2-3B-Instruct", "Llama-3.2-3B"), ("Qwen3-4B-Instruct-2507", "Qwen3-4B"), ("gemma-3-4b-it", "Gemma-3-4B"),
@@ -75,7 +75,7 @@ def cascade():
         x = np.arange(1, 11)
         for (m, lab), c in zip(models, SERIES):
             ax.plot(x, C[f"{m}|jacobi"], color=c, marker="o", markeredgecolor="white", markeredgewidth=0.8, label=f"{lab}, Jacobi")
-            ax.plot(x, C[f"{m}|bno"], color=c, linestyle=(0, (3, 2)), linewidth=1.2, label=f"{lab}, B-no")
+            ax.plot(x, C[f"{m}|bno"], color=c, linestyle=(0, (3, 2)), linewidth=1.2, label=f"{lab}, NPR")
         ax.plot(x, gold, color=INK2, linestyle=":", linewidth=1.3, label="gold labels")
         ax.set_title(f"{D[ds]['name']} ($K$={D[ds]['K']}, gold {D[ds]['gold']:.1f} labels/doc)", fontsize=7.5, color=INK)
         ax.set_xticks(x); ax.set_xlabel("position in the label list (decile)")

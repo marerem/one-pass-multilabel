@@ -1,4 +1,4 @@
-"""One-pass `set` readout (B-no and variants), backend-neutral, for the multi-label study.
+"""One-pass `set` readout (NPR and variants), backend-neutral, for the multi-label study.
 
     sheet(tok, text, labels, placeholder=" no")  -> ids, read     the prompt + one `label:` line per label
     Backend.logp_at(ids, read, want)              -> array          log P(want[t]) at each read position, one pass

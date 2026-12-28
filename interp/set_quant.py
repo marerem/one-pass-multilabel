@@ -3,7 +3,7 @@ quantisation change the conclusions? Qwen3-4B-Instruct-2507 in three precisions 
   bf16      existing Hugging Face runs (runs/set_bench_full/Qwen3-4B-Instruct-2507)
   Q8_0      llama.cpp, near-lossless 8-bit (separates the inference engine from quantisation)
   IQ3_XXS   llama.cpp, Unsloth dynamic 3-bit, harsher than the main model's IQ3_S
-Methods: B-no and per-label prompts, on SemEval / GoEmotions (200 docs) and Reuters / EUR-LEX (100 docs).
+Methods: NPR and per-label prompts, on SemEval / GoEmotions (200 docs) and Reuters / EUR-LEX (100 docs).
 
 Records: runs/set_bench_full/Qwen3-4B-Instruct-2507-<quant>/<dataset>.jsonl (same format as set_bench).
 
@@ -83,7 +83,7 @@ def report():
                 row[f"{q}|bno_minus_perlabel"] = dict(d=row[f"{q}|bno"]["auc"] - row[f"{q}|perlabel"]["auc"], ci=list(np.percentile(d, [2.5, 97.5])))
         out[ds] = row
         print(ds, "  ".join(f"{k} {v['auc']:.3f}" for k, v in row.items() if "auc" in v),
-              "  | B-no minus per-label: " + ", ".join(f"{k.split('|')[0]} {v['d']:+.3f}" for k, v in row.items() if k.endswith("minus_perlabel")))
+              "  | NPR minus per-label: " + ", ".join(f"{k.split('|')[0]} {v['d']:+.3f}" for k, v in row.items() if k.endswith("minus_perlabel")))
     num_p = REPO / "paper" / "numbers.json"
     num = json.load(open(num_p)); num["quant"] = out
     json.dump(num, open(num_p, "w"), indent=1)
@@ -91,7 +91,7 @@ def report():
 
 
 def table(out):
-    """tables/quant.tex: macro AUC of B-no and per-label prompts per precision, and B-no minus per-label"""
+    """tables/quant.tex: macro AUC of NPR and per-label prompts per precision, and NPR minus per-label"""
     qs = ("bf16",) + tuple(QUANTS)
     nm = {"semeval": "SemEval E-c", "goemotions": "GoEmotions", "reuters": "Reuters", "eurlex": "EUR-LEX"}
     L = ["\\begin{tabular}{l" + "ccc" * len(qs) + "}", "\\toprule",

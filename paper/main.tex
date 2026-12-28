@@ -1,7 +1,7 @@
 % Draft. Every number below comes from paper/numbers.json (interp/set_tables.py) or runs/set_bench_full/report.txt,
 % computed from the full-precision records in runs/set_bench_full (runs/set_bench stored P(yes) rounded to 5 decimals).
 % System prompt: Jev's, chosen by a rule fixed in advance on held-out documents (interp/set_promptcmp.py,
-% paper/prompt_choice.json); the no-system-prompt B-no runs are in runs/set_bench_nosys_full.
+% paper/prompt_choice.json); the no-system-prompt NPR runs are in runs/set_bench_nosys_full.
 \documentclass[11pt]{article}
 \usepackage[review]{acl}
 \usepackage{times}
@@ -20,7 +20,7 @@
 \usepackage{tikz}
 \usetikzlibrary{positioning,calc,arrows.meta}
 
-\newcommand{\bno}{\textsc{B-no}}
+\newcommand{\bno}{NPR}
 
 \title{Answer Every Label at Once: One-Pass Multi-Label Classification\\with a Pre-Filled Answer Sheet}
 
@@ -32,7 +32,7 @@
 \begin{abstract}
 Zero-shot multi-label classification with a language model usually asks one yes/no question per label, so its cost
 grows with the number of labels $K$. We
-introduce \bno: the prompt lists the labels and is followed by one answer line per label, \mbox{\texttt{label: no}},
+introduce Negative-Prefilled Readout (\bno): the prompt lists the labels and is followed by one answer line per label, \mbox{\texttt{label: no}},
 pre-filled by us; we store the position of every colon and read the model's probability of ``yes'' there. \bno{}
 needs no training or calibration. With Qwen3.6-35B-A3B on seven label sets from five corpora (11 to 567 labels), it
 matches its $K$-pass equivalent, which reads every answer line in isolation, and scores labels as well as or better
@@ -60,7 +60,7 @@ attends to the text again. This work started from Jev, a decision model that ans
 We show that it can. A causal language model predicts the next token at every position of its input, not only at
 the end. We append one answer line per label to the prompt (\mbox{\texttt{acq: no}}, \mbox{\texttt{alum: no}}, \dots) and store
 the position of every colon (Figure~\ref{fig:sheet}). One forward pass then gives the probabilities of ``yes'' and
-``no'' at each stored position, so all $K$ labels are answered at once. After each colon we write ``no'' (\bno).
+``no'' at each stored position, so all $K$ labels are answered at once. After each colon we write ``no'': negative-prefilled readout (\bno).
 
 On seven label sets with 11 to 567 labels, \bno{} matches its $K$-pass equivalent and scores labels at least as
 well as per-label prompts while running up to $7\times$ faster (\S\ref{sec:results}); we then ask what to write on the

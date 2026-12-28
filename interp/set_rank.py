@@ -1,10 +1,10 @@
 """Reviewer checks from the saved outputs (no model runs), -> paper/numbers.json["rank"].
 
   1. per-document label ranking: LRAP (label ranking average precision) and R-Precision (precision in the top |gold|),
-     mean over documents with >= 1 gold label; paired bootstrap difference vs B-no (same resamples for every method).
+     mean over documents with >= 1 gold label; paired bootstrap difference vs NPR (same resamples for every method).
      Macro AUC ranks documents per label; these rank labels per document, which the position effect could hurt.
   2. label coverage: labels with >= 1 and >= 5 gold documents in the sample; macro AUC over labels with >= 5.
-  3. Jacobi vs B-no decisions at 0.5: raw agreement, Cohen's kappa, Jaccard overlap of the two yes-sets.
+  3. Jacobi vs NPR decisions at 0.5: raw agreement, Cohen's kappa, Jaccard overlap of the two yes-sets.
   4. label order (Qwen3.6, MultiEURLEX L2/L3): LRAP / R-Precision for the dataset, alphabetical and reversed orders.
 
     .venv/bin/python interp/set_rank.py
@@ -80,10 +80,10 @@ def main():
         out["datasets"][ds] = dict(res=res, coverage=cov, jacobi_vs_bno=agree)
         print(f"\n{NAME[ds]} (K={len(labels)}; labels with >=1 / >=5 gold docs: {cov['n_pos1']} / {cov['n_pos5']})")
         for meth, r in res.items():
-            ci = f"  B-no minus: LRAP {r['bno_minus_lrap']:+.3f} [{r['bno_minus_lrap_ci'][0]:+.3f},{r['bno_minus_lrap_ci'][1]:+.3f}]" if "bno_minus_lrap" in r else ""
+            ci = f"  NPR minus: LRAP {r['bno_minus_lrap']:+.3f} [{r['bno_minus_lrap_ci'][0]:+.3f},{r['bno_minus_lrap_ci'][1]:+.3f}]" if "bno_minus_lrap" in r else ""
             print(f"  {meth:11s} LRAP {r['lrap']:.3f}  R-Prec {r['rprec']:.3f}{ci}")
         if agree:
-            print(f"  Jacobi vs B-no at 0.5: agreement {agree['agree']:.3f}, kappa {agree['kappa']:.2f}, Jaccard of yes-sets {agree['jaccard_yes']:.2f}")
+            print(f"  Jacobi vs NPR at 0.5: agreement {agree['agree']:.3f}, kappa {agree['kappa']:.2f}, Jaccard of yes-sets {agree['jaccard_yes']:.2f}")
         print("  AUC over labels with >=5 gold docs: " + ", ".join(f"{k[5:]} {v:.3f}" for k, v in cov.items() if k.startswith("auc5_") and v is not None))
     for ds in ("meurlex127", "meurlex567"):
         labels, docs = load(ds); docs = docs[:N[ds]]; ids = [d["id"] for d in docs]
@@ -108,7 +108,7 @@ def main():
 
 
 def rank_table(out):
-    """tables/rank.tex: LRAP per method (bold = best), with * where B-no differs significantly (paired bootstrap), and
+    """tables/rank.tex: LRAP per method (bold = best), with * where NPR differs significantly (paired bootstrap), and
     label coverage (labels with >= 1 / >= 5 gold documents)"""
     cols = [("bno", "\\bno{}"), ("iso", "Isolated lines"), ("jacobi", "Jacobi"), ("perlabel", "Per-label prompts"),
             ("nli", "Zero-shot NLI"), ("emb", "Embedding sim.")]

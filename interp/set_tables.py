@@ -7,7 +7,7 @@ runs/set_bench_full/baselines/<dataset>.jsonl), so nothing is transcribed by han
 Documents: per dataset the first N (semeval/goemotions 200, others 100) of the shared Random(0) shuffle, i.e. the
 documents every ablation and baseline ran on. Macro AUC is over labels with a positive and a negative among them.
 CIs: 1000 bootstrap resamples of documents (the same resamples for every method), 95% percentile; paired CIs for
-differences with B-no use the same resamples. P(yes) >= 0.5 for sets; raw outputs, no calibration.
+differences with NPR use the same resamples. P(yes) >= 0.5 for sets; raw outputs, no calibration.
 
     .venv/bin/python interp/set_tables.py
 """
@@ -98,7 +98,7 @@ def main():
                 passes=float(np.mean([P[i].get("passes", 1) for i in ids])),
                 tokens=float(np.mean([P[i]["tokens"] for i in ids])) if "tokens" in P[ids[0]] else None,
                 sec=float(np.mean([P[i]["s"] for i in ids])))
-        for k, r in res.items():                              # paired difference with the same model's B-no
+        for k, r in res.items():                              # paired difference with the same model's NPR
             m = k.split("|")[0]
             ref = res.get(f"{m}|bno") if m != "baseline" else res.get(f"{BIG}|bno")
             if ref and k != f"{m}|bno":
@@ -115,7 +115,7 @@ def main():
         out["datasets"][ds] = dict(name=NAME[ds], K=len(labels), docs=len(ids), gold=float(Y.sum(1).mean()),
                                    chance_prec=float(Y.mean()),                    # precision of a random yes
                                    n_auc_labels=int(np.sum(~np.isnan(label_aucs(Y, Y.astype(float))))), res=res)
-        # cascade: yes-rate by position in the (fixed) label list, deciles, B-no vs Jacobi
+        # cascade: yes-rate by position in the (fixed) label list, deciles, NPR vs Jacobi
         for m in MODELS:
             for meth in ("bno", "jacobi"):
                 if (m, meth) in S_of:
@@ -136,9 +136,9 @@ def fmt(r, key="auc", ci=True):
 def tables(out):
     D = out["datasets"]
     # main: Qwen3.6 + baselines, macro AUC [CI], every dataset
-    # rows grouped as: the answer sheet (ours: B-no and other ways to fill / read the sheet, Sec. 2) | baselines (Sec. 3)
+    # rows grouped as: the answer sheet (ours: NPR and other ways to fill / read the sheet, Sec. 2) | baselines (Sec. 3)
     groups = [("\\shortstack[l]{\\textit{Answer sheet}\\\\\\textit{(ours)}}",
-               [(BIG, "bno", "B-no (ours), 1 pass", "\\bno{} (pre-filled `no')", "1"),
+               [(BIG, "bno", "NPR (ours), 1 pass", "\\bno{} (pre-filled `no')", "1"),
                 (BIG, "ph_unknown", "Pre-filled `unknown'", "Pre-filled `unknown' (YOFO)", "1"),
                 (BIG, "jacobi", "Jacobi", "Jacobi (own answers)", "2.2--4.7"),
                 (BIG, "iso", "Isolated lines, $K$", "Isolated lines", "$K$")]),
@@ -178,7 +178,7 @@ def tables(out):
     L[-1] = "\\bottomrule"; L.append("\\end{tabular}")
     open(PAPER / "tables" / "ci_qwen36.tex", "w").write("\n".join(L) + "\n")
 
-    # small models: B-no vs per-label vs Jacobi, AUC and set size (appendix)
+    # small models: NPR vs per-label vs Jacobi, AUC and set size (appendix)
     small = [m for m in MODELS if m != BIG]
     L = ["\\begin{tabular}{ll" + "c" * 4 + "}", "\\toprule",
          "Model & Method & " + " & ".join(D[d]["name"] for d in DATASETS[:4]) + " \\\\", "\\midrule"]
@@ -213,7 +213,7 @@ ARXIV = [("bno", "\\bno{} (ours)", "1"), ("perlabel", "Per-label prompts (baseli
 
 def arxiv():
     """arXiv cs (40 labels, 200 papers): label names vs names + official descriptions -> numbers.json["arxiv"], tables/arxiv.tex.
-    Macro AUC over all labels with a positive, and over labels with >= 5 positive papers; paired CI vs B-no with names."""
+    Macro AUC over all labels with a positive, and over labels with >= 5 positive papers; paired CI vs NPR with names."""
     labels, docs = load("arxiv")
     docs = docs[:200]; ids = [d["id"] for d in docs]
     Y = np.array([[l in set(d["gold"]) for l in labels] for d in docs])
@@ -242,7 +242,7 @@ def arxiv():
             if (meth, form) != ("bno", "names"):
                 r["minus_bno"] = r["auc"] - mauc(Y, ref)
                 r["minus_bno_ci"] = list(np.percentile(np.array(xb) - np.array(ref_b), [2.5, 97.5]))
-            if meth != "bno":                                 # vs B-no given the same label form
+            if meth != "bno":                                 # vs NPR given the same label form
                 fb = res[f"bno|{form}"]
                 r["minus_bno_form"] = r["auc"] - fb["auc"]
                 r["minus_bno_form_ci"] = list(np.percentile(np.array(xb) - np.array(fb["_b"]), [2.5, 97.5]))
@@ -259,7 +259,7 @@ def arxiv():
 
 
 def arxiv_table(out):
-    """tables/arxiv.tex from numbers.json["arxiv"]: B-no, then the baselines below a rule, with forward passes"""
+    """tables/arxiv.tex from numbers.json["arxiv"]: NPR, then the baselines below a rule, with forward passes"""
     res = out["res"]
     L = ["\\begin{tabular}{lccccccccc}", "\\toprule",
          " & & \\multicolumn{4}{c}{Label names} & \\multicolumn{4}{c}{Names + descriptions} \\\\",
@@ -280,7 +280,7 @@ def arxiv_table(out):
 
 
 def prompt_table():
-    """B-no with vs without Jev's system prompt (paper/prompt_choice.json, interp/set_promptcmp.py) -> tables/prompt.tex"""
+    """NPR with vs without Jev's system prompt (paper/prompt_choice.json, interp/set_promptcmp.py) -> tables/prompt.tex"""
     pc = json.load(open(PAPER / "prompt_choice.json"))
     R = {(r["ds"], r["split"]): r for r in pc["rows"]}
     L = ["\\begin{tabular}{lcccccc}", "\\toprule",

@@ -5,8 +5,8 @@ an early line j (first line at or after 10% of the list whose own answer is "no"
 line where a "yes" would be a mistake. Then:
   jacobi_forced   force "yes" at line j, keep re-reading the other lines with the model's own answers until nothing
                   changes (line j stays "yes"), and count "yes" answers on the lines after j;
-  bno_forced      the B-no sheet ("no" everywhere) with "yes" at line j, one pass, count P(yes) >= 0.5 after j;
-compared with the unforced Jacobi sheet and the unforced B-no sheet on the same lines.
+  bno_forced      the NPR sheet ("no" everywhere) with "yes" at line j, one pass, count P(yes) >= 0.5 after j;
+compared with the unforced Jacobi sheet and the unforced NPR sheet on the same lines.
 
 Records: runs/set_bench_full/<model>/<dataset>_cascade.jsonl.
 
@@ -99,7 +99,7 @@ def report():
                                                      "jacobi_false", "jacobi_forced_false", "passes")} | dict(docs=len(R))
             o = out[f"{name}|{ds}"]
             print(f"{name:24s} {ds:8s} docs {len(R):3d}  lines after j {o['n_after']:.0f} (gold {o['gold_after']:.1f})  "
-                  f"yes after j: Jacobi {o['jacobi']:.1f} -> forced {o['jacobi_forced']:.1f}   B-no {o['bno']:.1f} -> forced {o['bno_forced']:.1f}")
+                  f"yes after j: Jacobi {o['jacobi']:.1f} -> forced {o['jacobi_forced']:.1f}   NPR {o['bno']:.1f} -> forced {o['bno_forced']:.1f}")
     num_p = REPO / "paper" / "numbers.json"
     num = json.load(open(num_p)); num["cascade_forced"] = out
     json.dump(num, open(num_p, "w"), indent=1)
