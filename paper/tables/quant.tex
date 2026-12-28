@@ -1,0 +1,12 @@
+\begin{tabular}{lccccccccc}
+\toprule
+& \multicolumn{3}{c}{bf16} & \multicolumn{3}{c}{Q8\_0} & \multicolumn{3}{c}{IQ3\_XXS} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10}
+Dataset & \bno{} & Per-label & $\Delta$ & \bno{} & Per-label & $\Delta$ & \bno{} & Per-label & $\Delta$ \\
+\midrule
+SemEval E-c & 0.841 & 0.785 & +0.056$^{*}$ & 0.840 & 0.786 & +0.054$^{*}$ & 0.819 & 0.788 & +0.031 \\
+GoEmotions & 0.857 & 0.804 & +0.053$^{*}$ & 0.858 & 0.804 & +0.054$^{*}$ & 0.801 & 0.763 & +0.038$^{*}$ \\
+Reuters & 0.963 & 0.944 & +0.019 & 0.960 & 0.947 & +0.013 & 0.959 & 0.930 & +0.030$^{*}$ \\
+EUR-LEX & 0.883 & 0.833 & +0.050$^{*}$ & 0.883 & 0.834 & +0.049$^{*}$ & 0.841 & 0.823 & +0.017 \\
+\bottomrule
+\end{tabular}

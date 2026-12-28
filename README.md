@@ -27,6 +27,10 @@ Nothing is generated, and only the *K* stored positions are needed from the outp
 | `interp/set_baselines.py` | Zero-shot NLI (DeBERTa-v3-large) and embedding-similarity (BGE) baselines |
 | `interp/set_order.py`, `interp/set_note.py` | Label-order, placeholder-note, A/B-code and no-label-list experiments |
 | `interp/set_promptcmp.py` | System-prompt check (rule fixed in advance on held-out documents) |
+| `interp/set_rank.py` | Per-document label ranking (LRAP), label coverage, Jacobi vs B-no agreement (from saved outputs) |
+| `interp/set_distract.py` | The same 21 labels scored on sheets of 21, 127 and 567 labels (label granularity held fixed) |
+| `interp/set_cascade.py` | Forcing one early "yes" on the model's own (Jacobi) sheet and on the B-no sheet |
+| `interp/set_quant.py` | Quantisation check: Qwen3-4B in bf16, Q8_0 and IQ3_XXS |
 | `interp/set_tables.py`, `interp/set_figures.py` | All paper tables (`paper/tables/`) and figures (`paper/figures/`) from the raw outputs, plus `paper/numbers.json` |
 | `interp/fetch_arxiv.py` | Collects the arXiv cs test set (papers submitted 1–20 November 2026) |
 | `interp/llamacpp_scorer.py` | llama.cpp wrapper that returns logits at chosen input positions |

@@ -77,21 +77,41 @@ def report():
         row = {}
         for (q, m), X in S.items():
             row[f"{q}|{m}"] = dict(auc=macro_auc(Y, X))
-        for q in QUANTS:
+        for q in ("bf16",) + tuple(QUANTS):
             if (q, "bno") in S and (q, "perlabel") in S:
                 d = [macro_auc(Y[ix], S[(q, "bno")][ix]) - macro_auc(Y[ix], S[(q, "perlabel")][ix]) for ix in boot]
                 row[f"{q}|bno_minus_perlabel"] = dict(d=row[f"{q}|bno"]["auc"] - row[f"{q}|perlabel"]["auc"], ci=list(np.percentile(d, [2.5, 97.5])))
-        if ("bf16", "bno") in S and ("bf16", "perlabel") in S:
-            row["bf16|bno_minus_perlabel"] = dict(d=row["bf16|bno"]["auc"] - row["bf16|perlabel"]["auc"])
         out[ds] = row
         print(ds, "  ".join(f"{k} {v['auc']:.3f}" for k, v in row.items() if "auc" in v),
               "  | B-no minus per-label: " + ", ".join(f"{k.split('|')[0]} {v['d']:+.3f}" for k, v in row.items() if k.endswith("minus_perlabel")))
     num_p = REPO / "paper" / "numbers.json"
     num = json.load(open(num_p)); num["quant"] = out
     json.dump(num, open(num_p, "w"), indent=1)
+    table(out)
+
+
+def table(out):
+    """tables/quant.tex: macro AUC of B-no and per-label prompts per precision, and B-no minus per-label"""
+    qs = ("bf16",) + tuple(QUANTS)
+    nm = {"semeval": "SemEval E-c", "goemotions": "GoEmotions", "reuters": "Reuters", "eurlex": "EUR-LEX"}
+    L = ["\\begin{tabular}{l" + "ccc" * len(qs) + "}", "\\toprule",
+         "& " + " & ".join(f"\\multicolumn{{3}}{{c}}{{{q.replace('_', '\\_')}}}" for q in qs) + " \\\\",
+         " ".join(f"\\cmidrule(lr){{{2 + 3 * i}-{4 + 3 * i}}}" for i in range(len(qs))),
+         "Dataset & " + " & ".join(["\\bno{}", "Per-label", "$\\Delta$"] * len(qs)) + " \\\\", "\\midrule"]
+    for ds, r in out.items():
+        cells = []
+        for q in qs:
+            d = r[f"{q}|bno_minus_perlabel"]
+            sig = "$^{*}$" if "ci" in d and (d["ci"][0] > 0 or d["ci"][1] < 0) else ""
+            cells += [f"{r[q + '|bno']['auc']:.3f}", f"{r[q + '|perlabel']['auc']:.3f}", f"{d['d']:+.3f}{sig}"]
+        L.append(nm[ds] + " & " + " & ".join(cells) + " \\\\")
+    L += ["\\bottomrule", "\\end{tabular}"]
+    open(REPO / "paper" / "tables" / "quant.tex", "w").write("\n".join(L) + "\n")
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["table"]:
+        table(json.load(open(REPO / "paper" / "numbers.json"))["quant"]); sys.exit()
     if sys.argv[1:] != ["report"]:
         run()
     report()

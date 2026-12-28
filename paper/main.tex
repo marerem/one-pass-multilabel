@@ -293,7 +293,9 @@ retrieval for thousands of labels.
 \section*{Limitations}
 
 We evaluate one large model, in a 3-bit quantisation, and three small models; other model families may behave
-differently. All data are in English, and documents are cut to their first 300 words, so full-length documents are
+differently. As a proxy for the quantisation, we reran Qwen3-4B in llama.cpp (Table~\ref{tab:quant}): 8-bit weights
+match bf16 within $.003$ AUC, while a harsher 3-bit format (IQ3\_XXS) lowers \bno{} by up to $.056$ and per-label
+prompts by up to $.041$; \bno{} stays ahead on all four datasets. We could not run the 35B model unquantised. All data are in English, and documents are cut to their first 300 words, so full-length documents are
 not tested. Except for the arXiv papers, the benchmarks predate the models and may be part of their training data.
 Timings are from one laptop with llama.cpp and are meant for relative comparison, not as serving throughput. Each
 dataset is evaluated on a sample of 100--200 documents, so small differences are within the intervals, and we do not
@@ -399,6 +401,17 @@ bootstrap interval of the difference $\Delta$ = none $-$ \texttt{jevify}.}
 and isolated lines share a cached prefix and run their $K$ continuations one by one; Jacobi: mean passes to the fixed
 point (at most 40 passes; the cap was never reached).}
 \label{tab:cost}
+\end{table*}
+
+\begin{table*}[htbp]
+\centering
+\small
+\input{tables/quant.tex}
+\caption{Quantisation check with Qwen3-4B-Instruct-2507: bf16 (Hugging Face, Table~\ref{tab:small}) and two GGUF
+formats in llama.cpp, near-lossless 8-bit (Q8\_0) and 3-bit (Unsloth UD-IQ3\_XXS, harsher than the main model's
+UD-IQ3\_S). Macro AUC on the same documents (SemEval, GoEmotions: 200; Reuters, EUR-LEX: 100); $\Delta$ = \bno{}
+$-$ per-label prompts; $^{*}$: paired 95\% bootstrap interval (300 resamples) excludes zero.}
+\label{tab:quant}
 \end{table*}
 
 \begin{table*}[htbp]
