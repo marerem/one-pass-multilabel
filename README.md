@@ -7,8 +7,10 @@
 
 # One-pass multi-label classification with a pre-filled answer sheet
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25722032.svg)](https://doi.org/10.5281/zenodo.25722032)
+
 Code, model outputs and LaTeX source for the paper
-**"Answer Every Label at Once: One-Pass Multi-Label Classification with a Pre-Filled Answer Sheet"** (paper draft: [`paper/main.pdf`](paper/main.pdf)).
+**"Answer Every Label at Once: One-Pass Multi-Label Classification with a Pre-Filled Answer Sheet"** (preprint on Zenodo: [doi.org/10.5281/zenodo.25722032](https://doi.org/10.5281/zenodo.25722032)).
 
 Zero-shot multi-label classification with a language model usually asks one yes/no question per label, so the cost
 grows with the number of labels *K*. **NPR** (Negative-Prefilled Readout) answers all *K* labels in **one forward pass**.
@@ -121,3 +123,16 @@ The system message used in all LLM prompts comes from the open-source
 ## Status
 
 Work in progress: the paper and outputs are updated as experiments finish.
+
+## Citation
+
+```bibtex
+@misc{eremina2026npr,
+  title     = {Answer Every Label at Once: One-Pass Multi-Label Classification with a Pre-Filled Answer Sheet},
+  author    = {Eremina, Mariia},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25722032},
+  url       = {https://doi.org/10.5281/zenodo.25722032}
+}
+```
