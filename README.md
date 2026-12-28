@@ -39,10 +39,39 @@ p_yes = torch.sigmoid(logits[:, YES] - logits[:, NO])   # = σ(log p(yes) − lo
 The pre-filled `no` is never read as the answer to its own line; it is only context for the lines below it. Nothing is
 generated, and only the *K* stored positions are needed from the output layer.
 
+## Use NPR with any model
+
+```bash
+pip install git+https://github.com/marerem/one-pass-multilabel
+```
+
+```python
+import npr
+
+clf = npr.load("Qwen/Qwen3-4B-Instruct-2507")        # any Hugging Face chat model
+labels = ["economy", "politics", "sports", "technology"]
+text = "The central bank raised interest rates for the third time this year."
+
+clf.scores(text, labels)    # {label: P(yes)} for every label, from ONE forward pass
+clf.predict(text, labels)   # labels with P(yes) >= 0.5
+```
+
+- `task=` sets the question (default: "Which labels apply to the text?"), e.g. `task="Which topics is the news article about?"`.
+- `descriptions={label: "..."}` adds a description to each label in the list.
+- Already loaded a model? `npr.load(model, tokenizer)` or `npr.npr_scores(model, tokenizer, text, labels)`.
+- The scores are raw probabilities, without calibration. They rank well (macro AUC); on long label lists
+  (hundreds of labels) the 0.5 threshold is conservative, so rank by score or pick a threshold for your use.
+- The package uses no system message by default (in the paper, removing it changed mean AUC by +.001). With
+  `system=` you can pass one; with the `jevify` system message it reproduces the paper's scores exactly.
+
+`npr/npr.py` is one file (~100 lines, needs only `torch` and `transformers`); a runnable example is in
+[`examples/quickstart.py`](examples/quickstart.py).
+
 ## Repository layout
 
 | Path | Contents |
 |---|---|
+| `npr/` | The installable package: NPR for any Hugging Face chat model |
 | `interp/setread.py` | The method: builds the sheet, stores the colon positions, reads P(yes) (NPR, placeholders, Jacobi, isolated lines, per-label prompts) |
 | `interp/setdata.py` | Dataset loading (SemEval-2018 E-c, GoEmotions, Reuters-21578, EUR-LEX/LexGLUE, MultiEURLEX levels 1–3, arXiv cs) |
 | `interp/set_bench.py` | Main benchmark runner (Qwen3.6-35B-A3B via llama.cpp, small models via Hugging Face) |
