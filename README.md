@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo_dark.svg">
+    <img src="docs/logo_light.svg" alt="NPR: Negative-Prefilled Readout" width="520">
+  </picture>
+</p>
+
 # One-pass multi-label classification with a pre-filled answer sheet
 
 Code, model outputs and LaTeX source for the paper
