@@ -124,6 +124,11 @@ The system message used in all LLM prompts comes from the open-source
 
 Work in progress: the paper and outputs are updated as experiments finish.
 
+## License
+
+The code is released under the [Apache License 2.0](LICENSE). The paper is available on Zenodo under CC BY 4.0. The
+datasets keep their own licences.
+
 ## Citation
 
 ```bibtex
