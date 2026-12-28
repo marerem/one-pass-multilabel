@@ -17,3 +17,7 @@ paper/main_*.tex
 paper/fig1_options/
 paper/tables_rounded/
 paper/*_rounded.json
+.pytest_cache/
+__pycache__/
+*.egg-info/
+build/
