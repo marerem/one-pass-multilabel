@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#bc4c00"/></marker><marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c959f"/></marker></defs>
+<rect x="0" y="0" width="960" height="600" rx="14" fill="#ffffff" stroke="#d0d7de"/>
+<circle cx="41" cy="35" r="11" fill="#1f2328"/><text x="41" y="39.5" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+<text x="60" y="40" font-size="16" font-weight="700" fill="#1f2328">We build one input: the prompt …</text>
+<rect x="30" y="56" width="900" height="122" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+<text x="46" y="82" font-size="13" fill="#57606a" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">Text: GRAIN SHIPS LOADING AT PORTLAND There were six grain ships loading and</text>
+<text x="46" y="103" font-size="13" fill="#57606a" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">      eight ships were waiting to load at Portland, according to the Portland ...</text>
+<text x="46" y="124" font-size="13" fill="#57606a" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">Task: Which topics is the news article about?</text>
+<text x="46" y="145" font-size="13" fill="#57606a" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">Labels: - acq  - alum  - barley  …  - zinc          (all 90 labels)</text>
+<text x="46" y="166" font-size="13" fill="#57606a" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">For each label, answer whether it applies, as 'label: yes' or 'label: no'.</text>
+<circle cx="41" cy="209" r="11" fill="#1f2328"/><text x="41" y="213.5" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+<text x="60" y="214" font-size="16" font-weight="700" fill="#1f2328">… followed by one answer line per label, pre-filled by us with “no”</text>
+<rect x="40" y="262" width="37.2" height="26" rx="4" fill="#ddf4ff" stroke="#0969da" stroke-opacity=".45"/>
+<text x="58.6" y="280" font-size="14" fill="#1f2328" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">acq</text>
+<rect x="78.2" y="262" width="18" height="26" rx="4" fill="#fff1e5" stroke="#bc4c00" stroke-width="1.6"/>
+<text x="87.2" y="280" font-size="15" font-weight="700" fill="#bc4c00" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">:</text>
+<text x="87.2" y="255" font-size="11" font-weight="600" fill="#bc4c00" text-anchor="middle">475</text>
+<rect x="97.2" y="262" width="28.8" height="26" rx="4" fill="#ddf4ff" stroke="#0969da" stroke-opacity=".45"/>
+<text x="111.60000000000001" y="280" font-size="14" fill="#1f2328" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">no</text>
+<text x="134.0" y="280" font-size="12" fill="#8c959f" text-anchor="middle">⏎</text>
+<rect x="147.0" y="262" width="45.6" height="26" rx="4" fill="#ddf4ff" stroke="#0969da" stroke-opacity=".45"/>
+<text x="169.8" y="280" font-size="14" fill="#1f2328" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">alum</text>
+<rect x="193.6" y="262" width="18" height="26" rx="4" fill="#fff1e5" stroke="#bc4c00" stroke-width="1.6"/>
+<text x="202.6" y="280" font-size="15" font-weight="700" fill="#bc4c00" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">:</text>
+<text x="202.6" y="255" font-size="11" font-weight="600" fill="#bc4c00" text-anchor="middle">479</text>
+<rect x="212.6" y="262" width="28.8" height="26" rx="4" fill="#ddf4ff" stroke="#0969da" stroke-opacity=".45"/>
+<text x="227.0" y="280" font-size="14" fill="#1f2328" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">no</text>
+<text x="249.4" y="280" font-size="12" fill="#8c959f" text-anchor="middle">⏎</text>
+<rect x="262.4" y="262" width="62.400000000000006" height="26" rx="4" fill="#ddf4ff" stroke="#0969da" stroke-opacity=".45"/>
+<text x="293.59999999999997" y="280" font-size="14" fill="#1f2328" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">barley</text>
+<rect x="325.79999999999995" y="262" width="18" height="26" rx="4" fill="#fff1e5" stroke="#bc4c00" stroke-width="1.6"/>
+<text x="334.79999999999995" y="280" font-size="15" font-weight="700" fill="#bc4c00" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">:</text>
+<text x="334.79999999999995" y="255" font-size="11" font-weight="600" fill="#bc4c00" text-anchor="middle">484</text>
+<rect x="344.79999999999995" y="262" width="28.8" height="26" rx="4" fill="#ddf4ff" stroke="#0969da" stroke-opacity=".45"/>
+<text x="359.19999999999993" y="280" font-size="14" fill="#1f2328" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">no</text>
+<text x="381.59999999999997" y="280" font-size="12" fill="#8c959f" text-anchor="middle">⏎</text>
+<text x="396.59999999999997" y="280" font-size="15" fill="#8c959f">…</text>
+<rect x="420.59999999999997" y="262" width="54.0" height="26" rx="4" fill="#ddf4ff" stroke="#0969da" stroke-opacity=".45"/>
+<text x="447.59999999999997" y="280" font-size="14" fill="#1f2328" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">grain</text>
+<rect x="475.59999999999997" y="262" width="18" height="26" rx="4" fill="#fff1e5" stroke="#bc4c00" stroke-width="1.6"/>
+<text x="484.59999999999997" y="280" font-size="15" font-weight="700" fill="#bc4c00" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">:</text>
+<text x="484.59999999999997" y="255" font-size="11" font-weight="600" fill="#bc4c00" text-anchor="middle">606</text>
+<rect x="494.59999999999997" y="262" width="28.8" height="26" rx="4" fill="#ddf4ff" stroke="#0969da" stroke-opacity=".45"/>
+<text x="508.99999999999994" y="280" font-size="14" fill="#1f2328" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">no</text>
+<text x="531.4" y="280" font-size="12" fill="#8c959f" text-anchor="middle">⏎</text>
+<text x="546.4" y="280" font-size="15" fill="#8c959f">…</text>
+<rect x="570.4" y="262" width="45.6" height="26" rx="4" fill="#ddf4ff" stroke="#0969da" stroke-opacity=".45"/>
+<text x="593.1999999999999" y="280" font-size="14" fill="#1f2328" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">ship</text>
+<rect x="617.0" y="262" width="18" height="26" rx="4" fill="#fff1e5" stroke="#bc4c00" stroke-width="1.6"/>
+<text x="626.0" y="280" font-size="15" font-weight="700" fill="#bc4c00" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">:</text>
+<text x="626.0" y="255" font-size="11" font-weight="600" fill="#bc4c00" text-anchor="middle">836</text>
+<rect x="636.0" y="262" width="28.8" height="26" rx="4" fill="#ddf4ff" stroke="#0969da" stroke-opacity=".45"/>
+<text x="650.4" y="280" font-size="14" fill="#1f2328" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">no</text>
+<text x="672.8" y="280" font-size="12" fill="#8c959f" text-anchor="middle">⏎</text>
+<text x="687.8" y="280" font-size="15" fill="#8c959f">…</text>
+<text x="40" y="310" font-size="12.5" fill="#57606a">Each “no” is only context for the lines below it; it is never read as the answer to its own line. Nothing is generated.</text>
+<circle cx="41" cy="347" r="11" fill="#1f2328"/><text x="41" y="351.5" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+<text x="60" y="352" font-size="16" font-weight="700" fill="#1f2328">While building the input, we store the token index of every colon</text>
+<rect x="30" y="366" width="900" height="38" rx="8" fill="#fff1e5" stroke="#bc4c00" stroke-opacity=".5"/>
+<text x="46" y="390" font-size="14" fill="#1f2328" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">t = (475, 479, 484, …, 606, …, 836, …)     one index per label</text>
+<circle cx="41" cy="439" r="11" fill="#1f2328"/><text x="41" y="443.5" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">4</text>
+<text x="60" y="444" font-size="16" font-weight="700" fill="#1f2328">One forward pass: read the next-token prediction at every stored colon</text>
+<text x="60" y="478" font-size="17" fill="#1f2328" font-family="Georgia, Times New Roman, serif" font-style="italic">P(label | text) = σ( log p(“yes”) − log p(“no”) )</text>
+<rect x="41.2" y="498" width="92" height="58" rx="8" fill="#ffffff" stroke="#d0d7de"/>
+<text x="87.2" y="516" font-size="12" fill="#57606a" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">acq</text>
+<text x="87.2" y="542" font-size="20" font-weight="700" fill="#57606a" text-anchor="middle">.00</text>
+<rect x="156.6" y="498" width="92" height="58" rx="8" fill="#ffffff" stroke="#d0d7de"/>
+<text x="202.6" y="516" font-size="12" fill="#57606a" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">alum</text>
+<text x="202.6" y="542" font-size="20" font-weight="700" fill="#57606a" text-anchor="middle">.00</text>
+<rect x="288.79999999999995" y="498" width="92" height="58" rx="8" fill="#ffffff" stroke="#d0d7de"/>
+<text x="334.79999999999995" y="516" font-size="12" fill="#57606a" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">barley</text>
+<text x="334.79999999999995" y="542" font-size="20" font-weight="700" fill="#57606a" text-anchor="middle">.09</text>
+<rect x="438.59999999999997" y="498" width="92" height="58" rx="8" fill="#dafbe1" stroke="#1a7f37"/>
+<text x="484.59999999999997" y="516" font-size="12" fill="#57606a" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">grain</text>
+<text x="484.59999999999997" y="542" font-size="20" font-weight="700" fill="#1a7f37" text-anchor="middle">1.00 ✓</text>
+<rect x="580.0" y="498" width="92" height="58" rx="8" fill="#dafbe1" stroke="#1a7f37"/>
+<text x="626.0" y="516" font-size="12" fill="#57606a" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">ship</text>
+<text x="626.0" y="542" font-size="20" font-weight="700" fill="#1a7f37" text-anchor="middle">.93 ✓</text>
+<text x="30" y="582" font-size="12.5" fill="#57606a">Real Reuters example (Qwen3.6-35B-A3B), 933 tokens. ✓ = gold label: only the two gold labels reach 0.5. One pass answers all 90 labels.</text>
+</svg>

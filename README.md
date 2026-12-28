@@ -3,19 +3,34 @@
 Code, model outputs and LaTeX source for the paper
 **"Answer Every Label at Once: One-Pass Multi-Label Classification with a Pre-Filled Answer Sheet"** (paper draft: [`paper/main.pdf`](paper/main.pdf)).
 
-## The method in one paragraph
+Zero-shot multi-label classification with a language model usually asks one yes/no question per label, so the cost
+grows with the number of labels *K*. **NPR** (Negative-Prefilled Readout) answers all *K* labels in **one forward pass**.
 
-Zero-shot multi-label classification with a language model usually asks one yes/no question per label, so the cost grows
-with the number of labels *K*. **NPR** (Negative-Prefilled Readout) answers all *K* labels in one forward pass: the prompt (text, question, label
-list, instruction) is followed by one answer line per label, `label: no`, which we write ourselves. While building the
-input we store the position of every colon. One forward pass gives the next-token distribution at every position; at
-each stored colon we read
+## The idea
 
+<p align="center"><img src="docs/npr_idea.svg" alt="NPR: the prompt is followed by one answer line per label, pre-filled with 'no'; the index of every colon is stored, and after one forward pass P(yes) is read at each stored colon" width="100%"></p>
+
+1. **Build one input:** the prompt (text, task, label list, instruction), then one answer line per label, `label: no`, written by us.
+2. **Remember where the colons are:** while building the input, store the token index of every `:`.
+3. **Run the model once.** A causal LM predicts the next token at *every* position, so at each stored colon it predicts the answer for that label.
+4. **Read the answer** at each colon with a sigmoid over the two answer tokens: `P(yes) = σ(log p("yes") − log p("no"))`.
+
+```python
+# sketch (Hugging Face transformers); the full implementation is interp/setread.py
+YES, NO = (tok(w, add_special_tokens=False)["input_ids"][0] for w in (" yes", " no"))
+chat = tok.apply_chat_template([{"role": "user", "content": prompt}], add_generation_prompt=True, tokenize=False)
+ids = tok(chat, add_special_tokens=False)["input_ids"]
+colons = []
+for i, label in enumerate(labels):
+    ids += tok(("\n" if i else "") + f"{label}:", add_special_tokens=False)["input_ids"]
+    colons.append(len(ids) - 1)                          # index of this label's ':'
+    ids.append(NO)                                       # pre-filled answer " no"
+logits = model(torch.tensor([ids])).logits[0, colons]   # one forward pass, K positions
+p_yes = torch.sigmoid(logits[:, YES] - logits[:, NO])   # = σ(log p(yes) − log p(no))
 ```
-P(label | text) = sigmoid( log p("yes") - log p("no") )
-```
 
-Nothing is generated, and only the *K* stored positions are needed from the output layer.
+The pre-filled `no` is never read as the answer to its own line; it is only context for the lines below it. Nothing is
+generated, and only the *K* stored positions are needed from the output layer.
 
 ## Repository layout
 
