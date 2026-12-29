@@ -5,13 +5,14 @@
 
     HFBackend        Hugging Face transformers, local (CUDA / Apple MPS / CPU); batches several inputs per pass
     LlamaCppBackend  llama.cpp, local GGUF files (laptops, quantised models)
-    VLLMBackend      vLLM, local GPU                                         (experimental: see top_k below)
+    VLLMBackend      vLLM, local GPU                                         (experimental)
     RemoteBackend    an OpenAI-compatible vLLM server you host or rent, with base_url + api_key  (experimental)
 
-HF and llama.cpp read the full next-token distribution, so their scores are exact. vLLM (local or remote) returns
-only the top_k log-probabilities at each input position. The pre-filled " no" is always among them; if " yes" is not,
-its log-probability is below the smallest returned one, and we use that bound (an upper bound on P(yes), which is
-then tiny). `stats["bounded"]` counts these positions.
+HF and llama.cpp read the full next-token distribution, so their scores are exact. vLLM (local or remote) is designed to be
+exact in its default mode="exact" (prefix cache + allowed_token_ids, as jevify; not yet verified on a GPU). In mode="prompt_logprobs" it returns only the
+top_k log-probabilities at each input position: the pre-filled " no" is always among them; if " yes" is not, its
+log-probability is below the smallest returned one, and we use that bound (an upper bound on P(yes), then tiny).
+`stats["bounded"]` counts these positions.
 """
 from __future__ import annotations
 
@@ -141,20 +142,77 @@ def logodds_from_top(entry, yes, no):
     return min(lp.values()) - lp[no], True
 
 
+def _exact_prompts(items):
+    """for the exact mode: every label's prompt, cut right after its colon -> [(item index, token ids)]"""
+    return [(i, ids[:p + 1]) for i, (ids, pos) in enumerate(items) for p in pos]
+
+
+def _logodds_pair(lp, yes, no):
+    """log p(yes) - log p(no) from {token id: logprob} restricted to yes / no; (value, bounded)"""
+    if yes in lp and no in lp:
+        return lp[yes] - lp[no], False
+    if no in lp:                                     # yes masked or missing: P(yes) is (close to) zero
+        return -30.0, True
+    if yes in lp:
+        return 30.0, True
+    raise ValueError("neither ' yes' nor ' no' was returned; the engine ignored allowed_token_ids")
+
+
 class VLLMBackend:
-    """vLLM on a local GPU: one request per input, `prompt_logprobs=top_k` at every input position (experimental)"""
+    """vLLM on a local GPU (experimental: not yet run on a GPU by us).
+
+    mode="exact" (default, as jevify's vLLM path): first each full input runs once, so vLLM's prefix cache holds it;
+    then every label's prompt, cut right after its colon, runs with allowed_token_ids=[" yes", " no"]. These prompts
+    share the cached prefix, so the cost stays close to one pass (each recomputes at most one cache block), and P(yes)
+    is designed to be exact (assumes vLLM returns log-probs after the allowed_token_ids mask; not yet verified on a GPU).
+    mode="prompt_logprobs": one request per input with prompt_logprobs=top_k at every position; cheaper in requests,
+    but " yes" is exact only when it is among the top_k (otherwise a tiny upper bound, counted in stats["bounded"]).
+    """
     name = "vllm"
 
-    def __init__(self, model, tokenizer=None, *, top_k=20, **llm_kwargs):
+    def __init__(self, model, tokenizer=None, *, mode="exact", top_k=20, dtype="bfloat16", enable_prefix_caching=True,
+                 gpu_memory_utilization=0.6, max_model_len=8192, docs_per_call=8, **llm_kwargs):
         from vllm import LLM
         from transformers import AutoTokenizer
-        llm_kwargs.setdefault("max_logprobs", top_k)
-        self.llm = LLM(model=model, tokenizer=tokenizer or model, **llm_kwargs)
+        if mode not in ("exact", "prompt_logprobs"):
+            raise ValueError("mode is 'exact' or 'prompt_logprobs'")
+        kw = dict(model=model, tokenizer=tokenizer or model, dtype=dtype, enable_prefix_caching=enable_prefix_caching,
+                  gpu_memory_utilization=gpu_memory_utilization, max_model_len=max_model_len,
+                  max_logprobs=max(top_k, 2), **llm_kwargs)
+        try:
+            self.llm = LLM(logprobs_mode="processed_logprobs", **kw)
+        except TypeError:                            # older vLLM without logprobs_mode: raw log-probs, same difference
+            self.llm = LLM(**kw)
         self.tokenizer = AutoTokenizer.from_pretrained(tokenizer or model)
-        self.top_k = top_k
-        self.stats = {"passes": 0, "tokens": 0, "bounded": 0}
+        self.mode, self.top_k, self.docs_per_call = mode, top_k, docs_per_call
+        self.stats = {"passes": 0, "tokens": 0, "bounded": 0, "requests": 0}
 
     def readout(self, items, yes, no):
+        out = []
+        for c in range(0, len(items), self.docs_per_call):
+            chunk = items[c:c + self.docs_per_call]
+            out += self._exact(chunk, yes, no) if self.mode == "exact" else self._prompt_logprobs(chunk, yes, no)
+        return out
+
+    def _exact(self, items, yes, no):
+        from vllm import SamplingParams
+        from vllm.inputs import TokensPrompt
+        self.llm.generate([TokensPrompt(prompt_token_ids=ids) for ids, _ in items],          # warm the prefix cache
+                          SamplingParams(max_tokens=1, temperature=0.0), use_tqdm=False)
+        reqs = _exact_prompts(items)
+        params = SamplingParams(max_tokens=1, temperature=1.0, logprobs=2, allowed_token_ids=[yes, no])
+        outs = self.llm.generate([TokensPrompt(prompt_token_ids=ids) for _, ids in reqs], params, use_tqdm=False)
+        vals = [[] for _ in items]
+        for (i, _), o in zip(reqs, outs):
+            lps = o.outputs[0].logprobs[0] if o.outputs[0].logprobs else {}
+            v, b = _logodds_pair({int(k): float(getattr(x, "logprob", x)) for k, x in lps.items()}, yes, no)
+            vals[i].append(v); self.stats["bounded"] += b
+        self.stats["requests"] += len(items) + len(reqs)
+        for ids, _ in items:
+            self.stats["passes"] += 1; self.stats["tokens"] += len(ids)
+        return [np.array(v) for v in vals]
+
+    def _prompt_logprobs(self, items, yes, no):
         from vllm import SamplingParams
         from vllm.inputs import TokensPrompt
         params = SamplingParams(max_tokens=1, temperature=0.0, prompt_logprobs=self.top_k)
@@ -166,49 +224,74 @@ class VLLMBackend:
                 v, b = logodds_from_top(o.prompt_logprobs[p + 1], yes, no)
                 vals.append(v); self.stats["bounded"] += b
             res.append(np.array(vals))
-            self.stats["passes"] += 1; self.stats["tokens"] += len(ids)
+            self.stats["passes"] += 1; self.stats["tokens"] += len(ids); self.stats["requests"] += 1
         return res
 
 
 class RemoteBackend:
-    """an OpenAI-compatible vLLM server (`vllm serve <model> --max-logprobs 20`), self-hosted or rented. The prompt
-    is built here with the model's tokenizer and sent as token ids to /completions with `prompt_logprobs` (a vLLM
-    extension). Not OpenAI / Anthropic / Gemini: they return no log-probabilities at input positions. (experimental)"""
+    """an OpenAI-compatible vLLM server (`vllm serve <model>`), self-hosted or rented (experimental). The prompt is
+    built here with the model's tokenizer and sent as token ids to /completions. Not OpenAI / Anthropic / Gemini: they
+    accept neither token-id prompts with allowed_token_ids nor prompt_logprobs.
+
+    mode="exact" (default): per document, one request with the full input (it fills the server's prefix cache), then
+    one batched request with every label's prompt cut after its colon, allowed_token_ids=[" yes", " no"] and
+    logprobs=2 (vLLM extensions). Designed to give exact P(yes) at a cost close to one pass (not yet verified on a GPU).
+    mode="prompt_logprobs": one request per document with prompt_logprobs=top_k (start the server with
+    --max-logprobs >= top_k); " yes" outside the top_k gives a tiny upper bound."""
     name = "remote"
 
-    def __init__(self, base_url, model, *, api_key=None, tokenizer=None, top_k=20, timeout=600, workers=8):
+    def __init__(self, base_url, model, *, api_key=None, tokenizer=None, mode="exact", top_k=20, timeout=600, workers=8):
         from transformers import AutoTokenizer
+        if mode not in ("exact", "prompt_logprobs"):
+            raise ValueError("mode is 'exact' or 'prompt_logprobs'")
         self.url = base_url.rstrip("/") + "/completions"
-        self.model, self.api_key, self.top_k, self.timeout, self.workers = model, api_key, top_k, timeout, workers
+        self.model, self.api_key, self.mode, self.top_k = model, api_key, mode, top_k
+        self.timeout, self.workers = timeout, workers
         self.tokenizer = AutoTokenizer.from_pretrained(tokenizer or model) if not hasattr(tokenizer, "encode") else tokenizer
-        self.stats = {"passes": 0, "tokens": 0, "bounded": 0}
+        self.stats = {"passes": 0, "tokens": 0, "bounded": 0, "requests": 0}
 
-    def _post(self, ids):
-        body = json.dumps({"model": self.model, "prompt": ids, "max_tokens": 1, "temperature": 0,
-                           "prompt_logprobs": self.top_k}).encode()
+    def _post(self, payload):
+        body = json.dumps({"model": self.model, "max_tokens": 1, **payload}).encode()
         req = urllib.request.Request(self.url, data=body, headers={"Content-Type": "application/json"})
         if self.api_key:
             req.add_header("Authorization", f"Bearer {self.api_key}")
+        self.stats["requests"] += 1
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as r:
                 return json.loads(r.read())
         except urllib.error.HTTPError as e:
             raise RuntimeError(f"server returned {e.code}: {e.read()[:500]!r}") from None
 
-    def readout(self, items, yes, no):
-        with ThreadPoolExecutor(self.workers) as ex:
-            resps = list(ex.map(lambda it: self._post(it[0]), items))
-        res = []
-        for (ids, pos), r in zip(items, resps):
+    def _one(self, item, yes, no):
+        ids, pos = item
+        if self.mode == "prompt_logprobs":
+            r = self._post({"prompt": ids, "temperature": 0, "prompt_logprobs": self.top_k})
             plp = r["choices"][0].get("prompt_logprobs")
             if plp is None:
                 raise RuntimeError("the server returned no prompt_logprobs: NPR needs a vLLM server (OpenAI-compatible "
                                    "/completions with prompt_logprobs), started with --max-logprobs >= top_k")
-            vals = []
-            for p in pos:
-                v, b = logodds_from_top(plp[p + 1], yes, no)
-                vals.append(v); self.stats["bounded"] += b
-            res.append(np.array(vals))
+            return [logodds_from_top(plp[p + 1], yes, no) for p in pos]
+        self._post({"prompt": ids, "temperature": 0})                                   # fills the prefix cache
+        r = self._post({"prompt": [ids[:p + 1] for p in pos], "temperature": 1.0, "logprobs": 2,
+                        "allowed_token_ids": [yes, no], "return_tokens_as_token_ids": True})
+        out = []
+        for ch in sorted(r["choices"], key=lambda c: c.get("index", 0)):
+            top = ((ch.get("logprobs") or {}).get("top_logprobs") or [None])[0]
+            if top is None:
+                raise RuntimeError("the server returned no logprobs: NPR's exact mode needs a vLLM server "
+                                   "(allowed_token_ids, return_tokens_as_token_ids); or use mode='prompt_logprobs'")
+            lp = {int(str(k).rsplit(":", 1)[-1]): float(v) for k, v in top.items() if str(k).rsplit(":", 1)[-1].isdigit()}
+            out.append(_logodds_pair(lp, yes, no))
+        if len(out) != len(pos):
+            raise RuntimeError(f"expected {len(pos)} answers from the server, got {len(out)}")
+        return out
+
+    def readout(self, items, yes, no):
+        with ThreadPoolExecutor(self.workers) as ex:
+            resps = list(ex.map(lambda it: self._one(it, yes, no), items))
+        res = []
+        for (ids, _), r in zip(items, resps):
+            res.append(np.array([v for v, _ in r])); self.stats["bounded"] += sum(b for _, b in r)
             self.stats["passes"] += 1; self.stats["tokens"] += len(ids)
         return res
 

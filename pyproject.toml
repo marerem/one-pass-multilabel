@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "npr-readout"
-version = "0.2.0"
+version = "0.3.0"
 description = "NPR (Negative-Prefilled Readout): zero-shot multi-label classification with any LLM in one forward pass"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -24,6 +24,7 @@ dev = ["pytest>=8", "httpx>=0.27", "fastapi>=0.110"]
 npr-classify = "npr.cli:classify_main"
 npr-serve = "npr.server:main"
 npr-bench = "npr.bench:main"
+npr-calibrate = "npr.cli:calibrate_main"
 
 [project.urls]
 Repository = "https://github.com/marerem/one-pass-multilabel"

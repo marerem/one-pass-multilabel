@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/logo_dark.svg">
-    <img src="docs/logo_light.svg" alt="NPR: Negative-Prefilled Readout" width="520">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/marerem/one-pass-multilabel/main/docs/logo_dark.svg">
+    <img src="https://raw.githubusercontent.com/marerem/one-pass-multilabel/main/docs/logo_light.svg" alt="NPR: Negative-Prefilled Readout" width="520">
   </picture>
 </p>
 
@@ -17,7 +17,7 @@ grows with the number of labels *K*. **NPR** (Negative-Prefilled Readout) answer
 
 ## The idea
 
-<p align="center"><img src="docs/npr_idea.svg" alt="NPR: the prompt is followed by one answer line per label, pre-filled with 'no'; the index of every colon is stored, and after one forward pass P(yes) is read at each stored colon" width="100%"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/marerem/one-pass-multilabel/main/docs/npr_idea.svg" alt="NPR: the prompt is followed by one answer line per label, pre-filled with 'no'; the index of every colon is stored, and after one forward pass P(yes) is read at each stored colon" width="100%"></p>
 
 1. **Build one input:** the prompt (text, task, label list, instruction), then one answer line per label, `label: no`, written by us.
 2. **Remember where the colons are:** while building the input, store the token index of every `:`.
@@ -44,7 +44,7 @@ generated, and only the *K* stored positions are needed from the output layer.
 ## Use NPR with any model
 
 ```bash
-pip install "npr-readout[serve,bench] @ git+https://github.com/marerem/one-pass-multilabel"
+pip install "npr-readout[serve,bench]"        # or the latest code: "npr-readout[serve,bench] @ git+https://github.com/marerem/one-pass-multilabel"
 ```
 
 ```python
@@ -66,23 +66,55 @@ positions and reads every answer from one pass.
 | Where | Call | Status |
 |---|---|---|
 | Your machine, Hugging Face (CUDA / Apple MPS / CPU) | `npr.load("Qwen/Qwen3-4B-Instruct-2507")` | tested: reproduces the paper's scores |
-| Your machine, llama.cpp (GGUF, laptops) | `npr.load("model.gguf", tokenizer="Qwen/Qwen3-4B-Instruct-2507")` (`pip install "npr-readout[llamacpp] @ git+…"`) | tested: reproduces the paper's scores |
-| Your GPU, vLLM | `npr.load("Qwen/Qwen3-4B-Instruct-2507", backend="vllm")` (`[vllm]`) | experimental: not yet run on a GPU |
-| A vLLM server you host or rent | `npr.load("Qwen/Qwen3-4B-Instruct-2507", base_url="http://host:8000/v1", api_key="...")` | experimental: tested against a simulated server |
+| Your machine, llama.cpp (GGUF, laptops) | `npr.load("model.gguf", tokenizer="Qwen/Qwen3-4B-Instruct-2507")` (`pip install "npr-readout[llamacpp]"`) | tested: reproduces the paper's scores |
+| Your GPU, vLLM | `npr.load("Qwen/Qwen3-4B-Instruct-2507", backend="vllm")` (`[vllm]`) | experimental: exact mode with prefix caching; tested against a simulated vLLM, not yet on a GPU |
+| A vLLM server you host or rent | `npr.load("Qwen/Qwen3-4B-Instruct-2507", base_url="http://host:8000/v1", api_key="...")` | experimental: same modes; tested against a simulated server |
 
-For the server, start vLLM with `vllm serve <model> --max-logprobs 20`. NPR needs the model's probabilities at
-positions *inside* the input, which vLLM returns as the top 20 per position; when " yes" is not among them, P(yes) is
-bounded by the smallest returned value (tiny) and a warning says so. Hosted APIs such as OpenAI, Anthropic or Gemini
-cannot run NPR: they return no probabilities at input positions.
+**vLLM** (local or a server) has two modes. The default `mode="exact"` works like jevify's vLLM path: each input
+runs once to fill vLLM's prefix cache, then every label's prompt, cut right after its colon, runs with
+`allowed_token_ids=[" yes", " no"]`. The prompts share the cached prefix, so the cost stays close to one pass, and it is
+designed to give exact P(yes) (not yet verified on a GPU). `mode="prompt_logprobs"` sends one request per input and reads vLLM's top-20 log-probabilities at
+every position; if " yes" is not among them, P(yes) is bounded by the smallest returned value (tiny) and a warning
+says so. For a server, start it with `vllm serve <model>` (prefix caching is on by default; add `--max-logprobs 20` for
+`prompt_logprobs`). Both modes are tested against simulated vLLM, not yet on a GPU. Hosted APIs such as OpenAI,
+Anthropic or Gemini cannot run NPR: they give no probabilities at chosen input positions.
 
 **Options**: `task=` sets the question (default "Which labels apply to the text?"), `descriptions={label: "..."}`
 adds a description to each label in the list, `system=` adds a system message (default: none; in the paper removing
 it changed mean AUC by +.001). `clf.per_label_scores(text, labels)` runs the usual K-prompt baseline for comparison.
 
 **Notes.** Scores are raw probabilities, without calibration. They rank well (macro AUC); on long label lists
-(hundreds of labels) the 0.5 threshold is conservative, so rank by score or choose a threshold for your use.
+(hundreds of labels) the 0.5 cut-off is conservative, so rank by score or fit a cut-off (next section).
 In bf16, batching rounds differently from single passes (both are equally far from float32); use `batch_size=1` to
 reproduce the paper's numbers to the last digit.
+
+### Calibration: a better cut-off from a few labelled documents
+
+`predict` uses P >= 0.5 by default. If you have some labelled documents, NPR can choose the cut-off for you. In the
+paper's experiment, a cut-off chosen on **20 labelled documents** was within .02 F1 of one chosen on 300-400; with
+the cut-off from held-out documents, NPR beat a generated list of labels in 9 of 19 settings and lost in none.
+
+```python
+report = clf.calibrate(texts, gold, labels, fraction=0.2)   # gold: list of label lists, one per text
+print(report["raw_0_5"]["f1"], report["calibrated"]["f1"])  # fitted on 20%, checked on the other 80%
+clf.predict(text, labels)                                   # now uses the fitted cut-off
+clf.calibration.save("cutoff.json")                         # reuse: npr.load(..., calibration="cutoff.json")
+```
+
+`fraction=0.2` fits on 20% of your documents and reports precision / recall / F1 on the rest, at 0.5 and at the fitted
+cut-off, so you see whether it helps before you rely on it (it does not always: for small models on SemEval, 0.5 was
+already as good). Without `fraction`, it fits on all documents. Choices:
+
+| Option | Meaning |
+|---|---|
+| `metric="micro_f1"` (default), `"macro_f1"` | the F1 to maximise |
+| `metric=("precision", 0.9)` / `("recall", 0.8)` | keep precision (or recall) at least this high, maximise the other; warns if the target cannot be met |
+| `per_label=True` | an own cut-off for each label with at least `min_positives=5` positive documents, the shared one for the rest; needs more labelled documents than one shared cut-off |
+| `platt=True` | also rescale the probabilities so they match observed frequencies; the ranking (and AUC) does not change |
+
+Calibration changes only how scores become decisions, never which label ranks above which. A cut-off file belongs to
+one model, label list and prompt (task, system message): fitted cut-offs in the paper range from .005 to .9999, so
+refit when any of these changes.
 
 ### Command line
 
@@ -91,8 +123,16 @@ npr-classify texts.txt --labels labels.txt --model Qwen/Qwen3-4B-Instruct-2507 >
 ```
 
 `texts.txt` holds one text per line (or `.jsonl` with a `text` field); `--labels` is a file with one label per line or
-a comma-separated list. The same `--backend`, `--tokenizer`, `--base-url`, `--task` and `--system` options work for all
-three commands.
+a comma-separated list. The same `--backend`, `--tokenizer`, `--base-url`, `--vllm-mode`, `--task`, `--system` and `--calibration`
+options work for all commands.
+
+```bash
+npr-calibrate labelled.jsonl --labels labels.txt --model Qwen/Qwen3-4B-Instruct-2507 --fraction 0.2 --out cutoff.json
+npr-classify texts.txt --labels labels.txt --model Qwen/Qwen3-4B-Instruct-2507 --calibration cutoff.json
+```
+
+`labelled.jsonl` holds one `{"text": ..., "labels": [...]}` per line; `npr-calibrate` also takes `--metric precision=0.9`,
+`--per-label` and `--platt`.
 
 ### HTTP API
 
@@ -103,7 +143,8 @@ curl -X POST localhost:8000/v1/classify -H "Authorization: Bearer <key>" -H "Con
 # {"model": "...", "results": [{"scores": {"economy": 0.00, "sports": 0.00, "technology": 1.00}, "predicted": ["technology"]}]}
 ```
 
-Send `"texts": [...]` for several texts. The server binds to 127.0.0.1 by default, rejects requests without a valid
+Send `"texts": [...]` for several texts. With `npr-serve --calibration cutoff.json`, `predicted` uses the fitted cut-off
+(a `"threshold"` in the request overrides it). The server binds to 127.0.0.1 by default, rejects requests without a valid
 key (when keys are set), and never logs request texts.
 
 ### Benchmark
@@ -129,7 +170,7 @@ pytest -m slow            # loads Qwen3-4B (HF and llama.cpp) and checks the pap
 
 | Path | Contents |
 |---|---|
-| `npr/` | The installable package: `core.py` (prompt and answer sheet), `backends.py` (HF, llama.cpp, vLLM, remote server), `classifier.py`, `server.py`, `bench.py`, `cli.py` |
+| `npr/` | The installable package: `core.py` (prompt and answer sheet), `backends.py` (HF, llama.cpp, vLLM, remote server), `classifier.py`, `calibrate.py`, `server.py`, `bench.py`, `cli.py` |
 | `tests/` | Package tests (fast and `-m slow`) |
 | `examples/` | `quickstart.py` |
 | `interp/setread.py` | The method: builds the sheet, stores the colon positions, reads P(yes) (NPR, placeholders, Jacobi, isolated lines, per-label prompts) |
@@ -142,6 +183,7 @@ pytest -m slow            # loads Qwen3-4B (HF and llama.cpp) and checks the pap
 | `interp/set_distract.py` | The same 21 labels scored on sheets of 21, 127 and 567 labels (label granularity held fixed) |
 | `interp/set_cascade.py` | Forcing one early "yes" on the model's own (Jacobi) sheet and on the NPR sheet |
 | `interp/set_quant.py` | Quantisation check: Qwen3-4B in bf16, Q8_0 and IQ3_XXS |
+| `interp/set_list.py` | Generated-list baseline (the model writes the labels that apply, parsed strictly) and the cut-off chosen on n labelled documents |
 | `interp/set_tables.py`, `interp/set_figures.py` | All paper tables (`paper/tables/`) and figures (`paper/figures/`) from the raw outputs, plus `paper/numbers.json` |
 | `interp/fetch_arxiv.py` | Collects the arXiv cs test set (papers submitted 1–20 November 2026) |
 | `interp/llamacpp_scorer.py` | llama.cpp wrapper that returns logits at chosen input positions |

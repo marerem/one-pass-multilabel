@@ -4,6 +4,7 @@
 
     POST /v1/classify   Authorization: Bearer <key>
         {"text": "...", "labels": ["a", "b"], "task": "...", "descriptions": {...}, "threshold": 0.5}
+        (no threshold: the server's --calibration file, else 0.5)
         or {"texts": ["...", "..."], "labels": [...]}
     ->  {"model": "...", "results": [{"scores": {"a": 0.97, "b": 0.01}, "predicted": ["a"]}]}
     GET  /health
@@ -27,7 +28,7 @@ class ClassifyRequest(BaseModel):
     labels: list[str]
     task: Optional[str] = None
     descriptions: Optional[dict[str, str]] = None
-    threshold: float = 0.5
+    threshold: Optional[float] = None                # default: the server's calibration, else 0.5
 
 
 def create_app(clf, *, api_keys=None, model_name="npr", max_labels=2000, max_texts=64):
@@ -62,7 +63,7 @@ def create_app(clf, *, api_keys=None, model_name="npr", max_labels=2000, max_tex
         except ValueError as e:
             raise HTTPException(status_code=422, detail=str(e)) from None
         return {"model": model_name,
-                "results": [{"scores": s, "predicted": [l for l, p in s.items() if p >= req.threshold]} for s in scores]}
+                "results": [{"scores": s, "predicted": clf.decide(s, req.threshold)} for s in scores]}
 
     return app
 
