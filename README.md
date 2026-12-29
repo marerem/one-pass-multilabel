@@ -67,17 +67,30 @@ positions and reads every answer from one pass.
 |---|---|---|
 | Your machine, Hugging Face (CUDA / Apple MPS / CPU) | `npr.load("Qwen/Qwen3-4B-Instruct-2507")` | tested: reproduces the paper's scores |
 | Your machine, llama.cpp (GGUF, laptops) | `npr.load("model.gguf", tokenizer="Qwen/Qwen3-4B-Instruct-2507")` (`pip install "npr-readout[llamacpp]"`) | tested: reproduces the paper's scores |
-| Your GPU, vLLM | `npr.load("Qwen/Qwen3-4B-Instruct-2507", backend="vllm")` (`[vllm]`) | experimental: exact mode with prefix caching; tested against a simulated vLLM, not yet on a GPU |
-| A vLLM server you host or rent | `npr.load("Qwen/Qwen3-4B-Instruct-2507", base_url="http://host:8000/v1", api_key="...")` | experimental: same modes; tested against a simulated server |
+| Your GPU, vLLM | `npr.load("Qwen/Qwen3-4B-Instruct-2507", backend="vllm")` (`[vllm]`) | checked with vLLM 0.36 (CPU build) against Hugging Face; not yet on an NVIDIA GPU |
+| A vLLM server you host or rent | `npr.load("Qwen/Qwen3-4B-Instruct-2507", base_url="http://host:8000/v1", api_key="...")` | checked with a local `vllm serve` (0.36, API key) |
 
 **vLLM** (local or a server) has two modes. The default `mode="exact"` works like jevify's vLLM path: each input
 runs once to fill vLLM's prefix cache, then every label's prompt, cut right after its colon, runs with
-`allowed_token_ids=[" yes", " no"]`. The prompts share the cached prefix, so the cost stays close to one pass, and it is
-designed to give exact P(yes) (not yet verified on a GPU). `mode="prompt_logprobs"` sends one request per input and reads vLLM's top-20 log-probabilities at
-every position; if " yes" is not among them, P(yes) is bounded by the smallest returned value (tiny) and a warning
-says so. For a server, start it with `vllm serve <model>` (prefix caching is on by default; add `--max-logprobs 20` for
-`prompt_logprobs`). Both modes are tested against simulated vLLM, not yet on a GPU. Hosted APIs such as OpenAI,
-Anthropic or Gemini cannot run NPR: they give no probabilities at chosen input positions.
+`allowed_token_ids=[" yes", " no"]`; the prompts reuse the cached prefix. `mode="prompt_logprobs"` sends one request
+per input and reads vLLM's top-20 log-probabilities at every position; if " yes" is not among them, P(yes) is a bound
+(tiny) and a warning says so.
+
+Checked with vLLM 0.36 (CPU build on an Apple M4 Pro, Qwen3-4B in float16, 8 documents with 11 and 90 labels, 325
+scores), against Hugging Face in float32:
+
+| | exact, local | exact, `vllm serve` | prompt_logprobs |
+|---|---|---|---|
+| scores that are bounds, not exact | 0 | 0 (with `--logprobs-mode processed_logprobs`) | 3 of 325 |
+| mean difference to HF float32 (log-odds) | .047 | .047 | .047 |
+| yes/no decisions equal to HF | 99.7% | 99.7% | 99.7% |
+| time (CPU) | 200 s | 111 s | 90 s |
+
+The exact mode costs more than one pass, because each label re-reads up to one cache block; NPR uses 32-token blocks
+on CPU (vLLM's default is 64, which took 480 s), and on a GPU `block_size=16` lowers it further. For a server, start
+`vllm serve <model> --logprobs-mode processed_logprobs` (with vLLM's default raw log-probs the exact mode is exact
+whenever both answers are in the top 20, else a bound, as in `prompt_logprobs`). Not yet run on an NVIDIA GPU.
+Hosted APIs such as OpenAI, Anthropic or Gemini cannot run NPR: they give no probabilities at chosen input positions.
 
 **Options**: `task=` sets the question (default "Which labels apply to the text?"), `descriptions={label: "..."}`
 adds a description to each label in the list, `system=` adds a system message (default: none; in the paper removing

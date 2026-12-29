@@ -5,11 +5,11 @@
 
     HFBackend        Hugging Face transformers, local (CUDA / Apple MPS / CPU); batches several inputs per pass
     LlamaCppBackend  llama.cpp, local GGUF files (laptops, quantised models)
-    VLLMBackend      vLLM, local GPU                                         (experimental)
-    RemoteBackend    an OpenAI-compatible vLLM server you host or rent, with base_url + api_key  (experimental)
+    VLLMBackend      vLLM, local GPU (checked with vLLM 0.36, CPU build)
+    RemoteBackend    an OpenAI-compatible vLLM server you host or rent, with base_url + api_key (checked with vllm serve)
 
-HF and llama.cpp read the full next-token distribution, so their scores are exact. vLLM (local or remote) is designed to be
-exact in its default mode="exact" (prefix cache + allowed_token_ids, as jevify; not yet verified on a GPU). In mode="prompt_logprobs" it returns only the
+HF and llama.cpp read the full next-token distribution, so their scores are exact. vLLM (local or remote) is exact in its
+default mode="exact" (prefix cache + allowed_token_ids, as jevify; servers: --logprobs-mode processed_logprobs). In mode="prompt_logprobs" it returns only the
 top_k log-probabilities at each input position: the pre-filled " no" is always among them; if " yes" is not, its
 log-probability is below the smallest returned one, and we use that bound (an upper bound on P(yes), then tiny).
 `stats["bounded"]` counts these positions.
@@ -142,36 +142,46 @@ def logodds_from_top(entry, yes, no):
     return min(lp.values()) - lp[no], True
 
 
+# neutral sampling for the read: a server fills unset fields from the model's generation_config (e.g. top_p 0.8,
+# top_k 20), which would cut " yes" or " no" out of processed log-probs. -1 disables top_k in old and new vLLM.
+NEUTRAL = dict(temperature=1.0, top_p=1.0, top_k=-1, min_p=0.0, repetition_penalty=1.0, presence_penalty=0.0,
+               frequency_penalty=0.0)
+
+
 def _exact_prompts(items):
     """for the exact mode: every label's prompt, cut right after its colon -> [(item index, token ids)]"""
     return [(i, ids[:p + 1]) for i, (ids, pos) in enumerate(items) for p in pos]
 
 
 def _logodds_pair(lp, yes, no):
-    """log p(yes) - log p(no) from {token id: logprob} restricted to yes / no; (value, bounded)"""
+    """log p(yes) - log p(no) from the returned {token id: logprob}; (value, bounded).
+    With processed log-probs (after the allowed_token_ids mask) both are always there. With raw log-probs (vLLM's
+    default) they are the top-k of the full distribution: a missing answer is below the smallest returned value."""
     if yes in lp and no in lp:
         return lp[yes] - lp[no], False
-    if no in lp:                                     # yes masked or missing: P(yes) is (close to) zero
-        return -30.0, True
-    if yes in lp:
-        return 30.0, True
+    if no in lp:                                     # yes below the top-k: an upper bound (P(yes) tiny)
+        return min(lp.values()) - lp[no], True
+    if yes in lp:                                    # no below the top-k: a lower bound (P(yes) near 1)
+        return lp[yes] - min(lp.values()), True
     raise ValueError("neither ' yes' nor ' no' was returned; the engine ignored allowed_token_ids")
 
 
 class VLLMBackend:
-    """vLLM on a local GPU (experimental: not yet run on a GPU by us).
+    """vLLM on a local GPU (checked with vLLM 0.36's CPU build; not yet on an NVIDIA GPU).
 
     mode="exact" (default, as jevify's vLLM path): first each full input runs once, so vLLM's prefix cache holds it;
     then every label's prompt, cut right after its colon, runs with allowed_token_ids=[" yes", " no"]. These prompts
-    share the cached prefix, so the cost stays close to one pass (each recomputes at most one cache block), and P(yes)
-    is designed to be exact (assumes vLLM returns log-probs after the allowed_token_ids mask; not yet verified on a GPU).
+    share the cached prefix (each re-reads at most one cache block), and P(yes) is exact.
+    block_size: vLLM's KV-cache block (default: 32 on CPU, vLLM's own on GPU; block_size=16 lowers the exact mode's cost
+    where the attention backend supports it). Verified with vLLM 0.36 (CPU build, Apple M4 Pro): exact mode matches
+    Hugging Face float32 (mean |log-odds difference| .047 in float16), no bounded positions.
     mode="prompt_logprobs": one request per input with prompt_logprobs=top_k at every position; cheaper in requests,
     but " yes" is exact only when it is among the top_k (otherwise a tiny upper bound, counted in stats["bounded"]).
     """
     name = "vllm"
 
     def __init__(self, model, tokenizer=None, *, mode="exact", top_k=20, dtype="bfloat16", enable_prefix_caching=True,
-                 gpu_memory_utilization=0.6, max_model_len=8192, docs_per_call=8, **llm_kwargs):
+                 gpu_memory_utilization=0.6, max_model_len=8192, docs_per_call=8, block_size=None, **llm_kwargs):
         from vllm import LLM
         from transformers import AutoTokenizer
         if mode not in ("exact", "prompt_logprobs"):
@@ -179,6 +189,11 @@ class VLLMBackend:
         kw = dict(model=model, tokenizer=tokenizer or model, dtype=dtype, enable_prefix_caching=enable_prefix_caching,
                   gpu_memory_utilization=gpu_memory_utilization, max_model_len=max_model_len,
                   max_logprobs=max(top_k, 2), **llm_kwargs)
+        if block_size is None and mode == "exact":
+            import torch                                 # each label re-reads at most one cache block: keep blocks small.
+            block_size = None if torch.cuda.is_available() else 32      # CPU kernels need multiples of 32
+        if block_size:
+            kw["block_size"] = block_size
         try:
             self.llm = LLM(logprobs_mode="processed_logprobs", **kw)
         except TypeError:                            # older vLLM without logprobs_mode: raw log-probs, same difference
@@ -200,7 +215,7 @@ class VLLMBackend:
         self.llm.generate([TokensPrompt(prompt_token_ids=ids) for ids, _ in items],          # warm the prefix cache
                           SamplingParams(max_tokens=1, temperature=0.0), use_tqdm=False)
         reqs = _exact_prompts(items)
-        params = SamplingParams(max_tokens=1, temperature=1.0, logprobs=2, allowed_token_ids=[yes, no])
+        params = SamplingParams(max_tokens=1, logprobs=self.top_k, allowed_token_ids=[yes, no], **NEUTRAL)
         outs = self.llm.generate([TokensPrompt(prompt_token_ids=ids) for _, ids in reqs], params, use_tqdm=False)
         vals = [[] for _ in items]
         for (i, _), o in zip(reqs, outs):
@@ -229,13 +244,15 @@ class VLLMBackend:
 
 
 class RemoteBackend:
-    """an OpenAI-compatible vLLM server (`vllm serve <model>`), self-hosted or rented (experimental). The prompt is
+    """an OpenAI-compatible vLLM server (`vllm serve <model> --logprobs-mode processed_logprobs`), self-hosted or rented. The prompt is
     built here with the model's tokenizer and sent as token ids to /completions. Not OpenAI / Anthropic / Gemini: they
     accept neither token-id prompts with allowed_token_ids nor prompt_logprobs.
 
     mode="exact" (default): per document, one request with the full input (it fills the server's prefix cache), then
     one batched request with every label's prompt cut after its colon, allowed_token_ids=[" yes", " no"] and
-    logprobs=2 (vLLM extensions). Designed to give exact P(yes) at a cost close to one pass (not yet verified on a GPU).
+    logprobs=top_k (vLLM extensions). Exact when the server runs with --logprobs-mode processed_logprobs (both answers
+    always returned); with vLLM's default raw log-probs, exact whenever both answers are in the top_k, else a bound
+    (counted in stats["bounded"]). Cost close to one pass.
     mode="prompt_logprobs": one request per document with prompt_logprobs=top_k (start the server with
     --max-logprobs >= top_k); " yes" outside the top_k gives a tiny upper bound."""
     name = "remote"
@@ -272,7 +289,7 @@ class RemoteBackend:
                                    "/completions with prompt_logprobs), started with --max-logprobs >= top_k")
             return [logodds_from_top(plp[p + 1], yes, no) for p in pos]
         self._post({"prompt": ids, "temperature": 0})                                   # fills the prefix cache
-        r = self._post({"prompt": [ids[:p + 1] for p in pos], "temperature": 1.0, "logprobs": 2,
+        r = self._post({"prompt": [ids[:p + 1] for p in pos], **NEUTRAL, "logprobs": self.top_k,
                         "allowed_token_ids": [yes, no], "return_tokens_as_token_ids": True})
         out = []
         for ch in sorted(r["choices"], key=lambda c: c.get("index", 0)):

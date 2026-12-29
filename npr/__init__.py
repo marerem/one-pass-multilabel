@@ -12,4 +12,4 @@ from .core import DEFAULT_TASK, answer_tokens, per_label_input, sheet_input
 build_input = sheet_input                          # name used by version 0.1.0
 
 __all__ = ["load", "NPR", "Calibration", "calibrate", "npr_scores", "sheet_input", "per_label_input", "build_input", "answer_tokens", "DEFAULT_TASK"]
-__version__ = "0.3.0"
+__version__ = "0.3.1"

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "npr-readout"
-version = "0.3.0"
+version = "0.3.1"
 description = "NPR (Negative-Prefilled Readout): zero-shot multi-label classification with any LLM in one forward pass"
 readme = "README.md"
 requires-python = ">=3.9"

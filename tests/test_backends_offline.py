@@ -126,6 +126,7 @@ def test_remote_exact_mode_matches_reference():
                 ch = {"index": i, "text": ""}
                 if body.get("logprobs"):
                     assert body["allowed_token_ids"] == [yes, no] and body["return_tokens_as_token_ids"]
+                    assert body["top_p"] == 1.0 and body["top_k"] == -1 and body["temperature"] == 1.0   # neutral sampling
                     assert tok.decode(pr[-1:]).endswith(":")                # cut right after a colon
                     lo = toy_logodds(pr)
                     ch["logprobs"] = {"top_logprobs": [{f"token_id:{yes}": lo / 2, f"token_id:{no}": -lo / 2}]}
