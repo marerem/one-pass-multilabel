@@ -303,6 +303,10 @@ log-probabilities at chosen input positions, which open-weight models give but m
 \bibliography{refs}
 
 \appendix
+% appendix: pack floats densely (no near-empty float pages)
+\setcounter{topnumber}{4}\setcounter{bottomnumber}{3}\setcounter{totalnumber}{8}\setcounter{dbltopnumber}{3}
+\renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.8}\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.75}\renewcommand{\dbltopfraction}{0.95}\renewcommand{\dblfloatpagefraction}{0.75}
 
 \section{Prompt}
 \label{app:prompt}
