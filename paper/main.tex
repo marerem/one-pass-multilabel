@@ -217,8 +217,7 @@ first token with another label and cannot be told apart. With small models, \bno
 prompts for Llama-3.2-3B and Qwen3-4B (significant in seven of eight cases) and ties with Gemma-3-4B
 (Table~\ref{tab:small}).
 
-\paragraph{Cost.} \bno{} reads the text once and each label twice, in the list and on its answer line (8--11 tokens
-per label). At $K{=}567$ it processes 6.2k tokens per document in one pass, versus 14.5k
+\paragraph{Cost.} \bno{} reads the text once and each label twice, in the list and on its answer line. At $K{=}567$ it processes 6.2k tokens per document in one pass, versus 14.5k
 tokens in 567 passes for cached per-label prompts (Table~\ref{tab:cost}). On our laptop, where llama.cpp runs the cached continuations one by one, \bno{} is $3\times$ faster than
 per-label prompts at $K{=}21$ and $7\times$ at $K{=}567$ (9.6 vs.\ 67\,s). Batched serving narrows the gap: in vLLM,
 reading each line as its own prefix-cached request took $2.2\times$ as long as one pass (Qwen3-4B, 8 documents).
@@ -235,8 +234,8 @@ well above per-label prompts on the same shortlist ($.093$; Table~\ref{tab:short
 \paragraph{Decisions.} Up to 90 labels, \bno{} predicts about as many labels as the gold at $P\ge0.5$ (1.6--3.4
 vs.\ 1.1--3.6 per document; recall $.50$--$.79$). On the EuroVoc sets with 100 or more labels it still predicts 2--3
 while the gold grows to 5--6.5, so recall falls to $.24$, $.32$ and $.09$ (Figure~\ref{fig:scaling}, right). Up to $K{=}127$, Qwen3.6's generated
-lists are about as good as these decisions (micro F1; Table~\ref{tab:listgen}), then break down: at $K{=}567$ they name 65 labels per document
-(gold 6.5) and invent labels in a third of them (F1 $.079$ vs.\ $.144$). Over four models and 19 settings, \bno{} is
+lists are about as good as these decisions (micro F1; Table~\ref{tab:listgen}), then break down; at $K{=}567$ they name 65 labels per document (gold 6.5), invent labels in a third of them,
+and reach F1 $.079$ vs.\ $.144$. Over four models and 19 settings, \bno{} is
 significantly better in 8 and worse in 2; a cut-off chosen on held-out documents makes it better in 9 and never
 worse, and 20 such documents come within $.02$ F1 (Table~\ref{tab:listfew}).
 
@@ -281,8 +280,8 @@ rerank a shortlist \citep{zhu-zamani-2024-icxml}.
 \section{Conclusion}
 
 A pre-filled answer sheet answers $K$ labels in one forward pass, without training, and ranks them at least as well
-as $K$ separate questions, up to 567 labels. Its pull toward ``no'' on long lists is offset by a cut-off chosen on 20
-labelled documents. The same readout fits any group of yes/no questions about one input, such as checklist judging
+as $K$ separate questions, up to 567 labels. Its yes/no decisions at $P\ge0.5$ hold up to 90 labels;
+beyond that, their pull toward ``no'' is offset by a cut-off chosen on 20 labelled documents. The same readout fits any group of yes/no questions about one input, such as checklist judging
 or policy screening.
 
 \section*{Limitations}
