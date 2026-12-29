@@ -39,7 +39,7 @@ matches its $K$-pass equivalent, which reads every line in isolation, so one pas
 shows the label list, it also scores labels as well as or better than $K$ per-label prompts (at 567 labels, macro AUC
 $.900$ vs.\ $.868$, with $2.3\times$ fewer tokens). What is pre-filled matters: ``no'' beats ``unknown'', ``?'' and
 ``yes'', and small models that fill in their own answers cascade into false ``yes'' answers. Decisions at
-$P\ge0.5$ grow conservative beyond 100 labels; a cut-off chosen on 20 labelled documents raises F1 at 567 labels from
+$P\ge0.5$ grow conservative beyond 100 labels; calibrating the threshold on 20 labelled documents raises F1 at 567 labels from
 $.144$ to $.232$, where a generated list of labels breaks down ($.079$). We release code and a Python package.
 \end{abstract}
 
@@ -64,12 +64,9 @@ Earlier attempts to score all labels together needed training \citep{song2021lab
 at a single position \citep{ma2025multilabel}, or found joint answer slots unusable and fell back to one label at a
 time \citep{dllmsetscore}; concurrent SPQ \citep{yan2026spq} does it for images with custom attention masks. To our
 knowledge, \bno{} is the first zero-shot method that reads every label of a text at its own position in one pass,
-with no custom masks and in any inference engine. We find: (i) one pass
-loses nothing, as \bno{} matches reading every line in its own pass on seven label sets with 11 to 567 labels, and its
-label list makes it score labels at least as well as per-label prompts, 2--7$\times$ faster
-(\S\ref{sec:results}); (ii) what is pre-filled matters, since ``no'' beats other placeholders and self-filled sheets
-cascade (\S\ref{sec:analysis}); (iii) long lists make decisions conservative, which 20 labelled documents fix, while
-generated lists and a one-pass first-token scorer break down.
+with no custom masks and in any inference engine. One pass loses nothing and runs
+2--7$\times$ faster (\S\ref{sec:results}); what is pre-filled decides whether it works (\S\ref{sec:analysis}); and on
+long lists, threshold calibration on 20 labelled documents improves its decisions, where generated lists break down.
 
 \section{Method}
 \label{sec:method}
@@ -194,10 +191,9 @@ apply, giving decisions but no scores (Appendix~\ref{app:list}); \emph{Compare-t
 scores that prompt in one pass, $\sigma(S(\ell)-S(\texttt{none}))$, from each label's first token at the first
 answer position.
 
-\paragraph{Metrics.} Our main metric is macro ROC AUC. For each label, AUC measures how well the scores rank the
-documents that have the label above those that do not; we average it over the labels that occur in the sample. AUC depends only on this ranking, so raw scores need no calibration. Since macro AUC ranks
-documents per label, we also rank labels per document with label ranking average precision (LRAP, mean over
-documents). For yes/no decisions, we report micro precision, recall and F1 at $P\ge0.5$. We report 95\% percentile bootstrap intervals over 1000 resamples of the
+\paragraph{Metrics.} Our main metric is macro ROC AUC: how well each label's scores rank the documents, averaged over
+the labels in the sample; it needs no calibration. Label ranking average precision
+(LRAP) instead ranks the labels within each document. For yes/no decisions, we report micro precision, recall and F1 at $P\ge0.5$. We report 95\% percentile bootstrap intervals over 1000 resamples of the
 documents; a difference between two methods, computed on the same resamples, is significant when its interval excludes
 zero.
 
@@ -208,9 +204,8 @@ zero.
 paired difference is significant ($|\Delta|\le.019$; Table~\ref{tab:main}). It matches or exceeds $K$ per-label
 prompts everywhere, significantly on four of the seven ($+.012$ to $+.040$).
 This gain comes from the label list: with the labels only on the sheet, \bno{} falls below per-label prompts ($.802$
-vs.\ $.863$ at $K{=}127$, $.812$ vs.\ $.868$ at $K{=}567$; Table~\ref{tab:sheet}). Answering jointly helps within documents instead: \bno{} ranks the
-labels of a document (LRAP) better than isolated lines on four label sets and worse only on EUR-LEX
-(Table~\ref{tab:rank}). Against zero-shot NLI, \bno{} is clearly better on the five document-level label sets
+vs.\ $.863$ at $K{=}127$, $.812$ vs.\ $.868$ at $K{=}567$; Table~\ref{tab:sheet}). Answering jointly helps within documents: \bno{} ranks a document's labels (LRAP)
+better than isolated lines on four label sets, worse only on EUR-LEX (Table~\ref{tab:rank}). Against zero-shot NLI, \bno{} is clearly better on the five document-level label sets
 ($+.063$ to $+.108$) and on par on the two emotion datasets, whose short texts and plain labels (``joy'') resemble NLI
 training pairs. It beats Compare-to-None on all seven ($+.007$ to $+.118$); at 567 labels, 257 labels share their
 first token with another label and cannot be told apart. With small models, \bno{} also beats per-label
@@ -225,9 +220,8 @@ reading each line as its own prefix-cached request took $2.2\times$ as long as o
 \paragraph{Scaling with $K$.} Figure~\ref{fig:scaling} grows the label set on fixed documents from 21 to 567 labels. \bno{} ranks above the three scoring baselines at every level, and its
 lead over per-label prompts grows with $K$ ($+.022$, $+.025$, $+.032$; significant from $K{=}127$). As the levels also differ in granularity, we score 21 fixed level-3 labels,
 alone or among 106 or 546 others (three random draws; Table~\ref{tab:distract}). Their AUC stays at $.92$--$.94$, so
-the rise of AUC with $K$ comes from finer labels, not longer lists; their recall falls from $.63$ to $.36$ and $.14$ as
-precision rises from $.24$ to $.81$. Isolated lines lose less recall ($.79$ to $.59$), so the longer list explains part
-of the drop and the pre-filled ``no'' answers above each line the rest (\S\ref{sec:analysis}). A BGE shortlist of 100 labels misses 31\% of the gold
+AUC rises with $K$ through finer labels, not longer lists, while their recall falls from $.63$ to $.14$; isolated
+lines lose less ($.79$ to $.59$), so the pre-filled answers above each line explain part of the drop. A BGE shortlist of 100 labels misses 31\% of the gold
 labels at $K{=}567$ and lowers \bno{}'s AUC to $.874$, but makes it $4\times$ faster and raises F1 from $.144$ to $.204$,
 well above per-label prompts on the same shortlist ($.093$; Table~\ref{tab:short}).
 
@@ -236,8 +230,8 @@ vs.\ 1.1--3.6 per document; recall $.50$--$.79$). On the EuroVoc sets with 100 o
 while the gold grows to 5--6.5, so recall falls to $.24$, $.32$ and $.09$ (Figure~\ref{fig:scaling}, right). Up to $K{=}127$, Qwen3.6's generated
 lists are about as good as these decisions (micro F1; Table~\ref{tab:listgen}), then break down; at $K{=}567$ they name 65 labels per document (gold 6.5), invent labels in a third of them,
 and reach F1 $.079$ vs.\ $.144$. Over four models and 19 settings, \bno{} is
-significantly better in 8 and worse in 2; a cut-off chosen on held-out documents makes it better in 9 and never
-worse, and 20 such documents come within $.02$ F1 (Table~\ref{tab:listfew}).
+significantly better in 8 and worse in 2, and with threshold calibration better in 9 and never worse; 20 labelled
+documents suffice (Table~\ref{tab:listfew}).
 
 \section{What to write on the sheet}
 \label{sec:analysis}
@@ -274,15 +268,18 @@ questions help vision-language models answer later ones \citep{guo2026readtogeth
 for \bno{}. Classifier chains \citep{read2011chains} condition each label on earlier decisions; the self-filled sheet
 is a zero-shot chain computed by Jacobi iteration \citep{santilli2023parallel}, and \bno{} fixes every earlier
 decision to ``no''. Our position and placeholder effects resemble known biases \citep{liu2024lost,zhao2021calibrate}.
-For thousands of labels, supervised models train on the full set \citep{chalkidis-etal-2019-large} and zero-shot LLMs
-rerank a shortlist \citep{zhu-zamani-2024-icxml}.
+For thousands of labels, zero-shot LLMs rerank a shortlist \citep{zhu-zamani-2024-icxml}.
 
 \section{Conclusion}
 
-A pre-filled answer sheet answers $K$ labels in one forward pass, without training, and ranks them at least as well
-as $K$ separate questions, up to 567 labels, while running 2--7$\times$ faster. Its yes/no decisions at $P\ge0.5$ hold up to 90 labels;
-beyond that, their pull toward ``no'' is offset by a cut-off chosen on 20 labelled documents. The same readout fits any group of yes/no questions about one input, such as checklist judging
-or policy screening.
+A pre-filled answer sheet lets a language model answer all $K$ options of a multi-label question in one ordinary
+forward pass, zero-shot: on every label set we tested, up to 567 labels, it ranks them as well as $K$ isolated passes
+and at least as well as $K$ per-label prompts, 2--7$\times$ faster. What is pre-filled decides whether this works:
+``no'' fixes every line's context, while ``unknown'', ``?'' or ``yes'' make the model say yes to most labels, and a
+small model's own early ``yes'' answers spread to later lines. Decisions at $P\ge0.5$ hold up to 90 labels; beyond
+that, calibrating the threshold on 20 labelled documents improves them, where generated lists break down.
+The readout could answer any set of yes/no questions about one text, e.g. whether an answer meets each
+criterion of a checklist, or whether a message breaks any content rule.
 
 \section*{Limitations}
 
