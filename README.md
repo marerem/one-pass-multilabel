@@ -92,6 +92,11 @@ on CPU (vLLM's default is 64, which took 480 s), and on a GPU `block_size=16` lo
 whenever both answers are in the top 20, else a bound, as in `prompt_logprobs`). Not yet run on an NVIDIA GPU.
 Hosted APIs such as OpenAI, Anthropic or Gemini cannot run NPR: they give no probabilities at chosen input positions.
 
+**Speed.** NPR scores all K labels in one forward pass. Against per-label prompts run one after another (llama.cpp on
+a laptop) it was 3-7x faster; against a well-tuned GPU server that batches per-label prompts over a cached prefix, the
+gain is moderate (2.2x in our vLLM test). The stronger advantages are simplicity (one ordinary forward pass, any
+engine), no dependence on a prefix cache, and low latency for single messages: one request, one prefill, no decoding.
+
 **Options**: `task=` sets the question (default "Which labels apply to the text?"), `descriptions={label: "..."}`
 adds a description to each label in the list, `system=` adds a system message (default: none; in the paper removing
 it changed mean AUC by +.001). `clf.per_label_scores(text, labels)` runs the usual K-prompt baseline for comparison.
@@ -196,6 +201,7 @@ pytest -m slow            # loads Qwen3-4B (HF and llama.cpp) and checks the pap
 | `interp/set_distract.py` | The same 21 labels scored on sheets of 21, 127 and 567 labels (label granularity held fixed) |
 | `interp/set_cascade.py` | Forcing one early "yes" on the model's own (Jacobi) sheet and on the NPR sheet |
 | `interp/set_quant.py` | Quantisation check: Qwen3-4B in bf16, Q8_0 and IQ3_XXS |
+| `interp/set_extra.py` | Compare-to-None baseline (Ma et al. 2025) and shortlist-then-score (BGE top-k, then NPR or per-label prompts) |
 | `interp/set_list.py` | Generated-list baseline (the model writes the labels that apply, parsed strictly) and the cut-off chosen on n labelled documents |
 | `interp/set_tables.py`, `interp/set_figures.py` | All paper tables (`paper/tables/`) and figures (`paper/figures/`) from the raw outputs, plus `paper/numbers.json` |
 | `interp/fetch_arxiv.py` | Collects the arXiv cs test set (papers submitted 1–20 November 2026) |

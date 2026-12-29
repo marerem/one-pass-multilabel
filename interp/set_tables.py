@@ -72,6 +72,10 @@ def records(ds):
     f = BENCH / "baselines" / f"{ds}.jsonl"
     for d in map(json.loads, open(f)):
         R[("baseline", d["method"])][d["id"]] = d
+    f = BENCH / BIG / f"{ds}_ctn.jsonl"                        # Compare-to-None (interp/set_extra.py)
+    if f.exists():
+        for d in map(json.loads, open(f)):
+            R[(BIG, "ctn")][d["id"]] = d
     return R
 
 
@@ -122,7 +126,9 @@ def main():
                     yes = (S_of[(m, meth)] >= .5).mean(0)
                     out["cascade"].setdefault(ds, {})[f"{m}|{meth}"] = [float(x.mean()) for x in np.array_split(yes, 10)]
         print(f"{ds:11s} K={len(labels):3d} docs={len(ids)}  methods={len(res)}", flush=True)
-    json.dump(out, open(PAPER / "numbers.json", "w"), indent=1)
+    prev = json.load(open(PAPER / "numbers.json")) if (PAPER / "numbers.json").exists() else {}
+    prev.update(out)                                          # keep sections other scripts write (rank, quant, ...)
+    json.dump(prev, open(PAPER / "numbers.json", "w"), indent=1)
     tables(out)
 
 
@@ -144,6 +150,7 @@ def tables(out):
                 (BIG, "iso", "Isolated lines, $K$", "Isolated lines", "$K$")]),
               ("\\textit{Baselines}",
                [(BIG, "perlabel", "Per-label prompts, $K$", "Per-label prompts", "$K$"),
+                (BIG, "ctn", "Compare-to-None, 1", "Compare-to-None", "1"),
                 ("baseline", "nli", "Zero-shot NLI, $K$", "Zero-shot NLI", "$K$"),
                 ("baseline", "emb", "Embedding sim., 1", "Embedding similarity", "1")])]
     cols = [c[:3] for _, g in groups for c in g]

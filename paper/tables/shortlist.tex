@@ -1,0 +1,15 @@
+\begin{tabular}{llrrrrrr}
+\toprule
+ & & & \multicolumn{2}{c}{\bno{}} & \multicolumn{2}{c}{Per-label prompts} & \\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Labels & Shortlist & recall & AUC & F1 & AUC & F1 & s/doc \\
+\midrule
+127 & all & 1 & .888 & .392 & .863 & .172 & 2.7 / 15.8 \\
+ & top 32 & .693 & .868 & .387 & .862 & .166 & 1.4 / 4.8 \\
+ & top 100 & .977 & .894 & .407 & .866 & .172 & 2.4 / 13.2 \\
+\midrule
+567 & all & 1 & .900 & .144 & .868 & .088 & 9.6 / 67.0 \\
+ & top 32 & .331 & .849 & .180 & .844 & .069 & 1.3 / 4.6 \\
+ & top 100 & .689 & .874 & .204 & .864 & .093 & 2.3 / 12.8 \\
+\bottomrule
+\end{tabular}
