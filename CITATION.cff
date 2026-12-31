@@ -17,7 +17,12 @@ preferred-citation:
     - family-names: Eremina
       given-names: Mariia
       orcid: "https://orcid.org/0009-0008-4809-3193"
-  doi: 10.5281/zenodo.25722032
+  doi: 10.48550/arXiv.2612.47496
+  url: "https://arxiv.org/abs/2612.47496"
   year: 2026
-  publisher:
-    name: Zenodo
+  identifiers:
+    - type: other
+      value: "arXiv:2612.47496"
+    - type: doi
+      value: 10.5281/zenodo.25722032
+      description: "First version on Zenodo"
