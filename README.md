@@ -8,11 +8,10 @@
 # One-pass multi-label classification with a pre-filled answer sheet
 
 [![arXiv](https://img.shields.io/badge/arXiv-2612.47496-b31b1b.svg)](https://arxiv.org/abs/2612.47496)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25722032.svg)](https://doi.org/10.5281/zenodo.25722032)
 [![PyPI](https://img.shields.io/pypi/v/npr-readout.svg)](https://pypi.org/project/npr-readout/)
 
 Code, model outputs and LaTeX source for the paper
-**"Answer Every Label at Once: One-Pass Multi-Label Classification with a Pre-Filled Answer Sheet"** ([arXiv:2612.47496](https://arxiv.org/abs/2612.47496); first version on Zenodo: [doi.org/10.5281/zenodo.25722032](https://doi.org/10.5281/zenodo.25722032)).
+**"Answer Every Label at Once: One-Pass Multi-Label Classification with a Pre-Filled Answer Sheet"** ([arXiv:2612.47496](https://arxiv.org/abs/2612.47496)).
 
 Zero-shot multi-label classification with a language model usually asks one yes/no question per label, so the cost
 grows with the number of labels *K*. **NPR** (Negative-Prefilled Readout) answers all *K* labels in **one forward pass**.
@@ -247,7 +246,7 @@ Work in progress: the paper and outputs are updated as experiments finish.
 
 ## License
 
-The code is released under the [Apache License 2.0](LICENSE). The paper is available on Zenodo under CC BY 4.0. The
+The code is released under the [Apache License 2.0](LICENSE). The paper is available on arXiv under CC BY 4.0. The
 datasets keep their own licences.
 
 ## Citation

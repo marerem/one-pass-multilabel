@@ -29,7 +29,6 @@ npr-calibrate = "npr.cli:calibrate_main"
 [project.urls]
 Repository = "https://github.com/marerem/one-pass-multilabel"
 Paper = "https://arxiv.org/abs/2612.47496"
-Zenodo = "https://doi.org/10.5281/zenodo.25722032"
 
 [tool.setuptools]
 packages = ["npr"]
